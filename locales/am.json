@@ -1505,5 +1505,16 @@
   "A temporary password is sent to the user by email and SMS. They must choose their own password the first time they sign in.": "ጊዜያዊ የይለፍ ቃል ለተጠቃሚው በኢሜይልና በኤስኤምኤስ ይላካል። ለመጀመሪያ ጊዜ ሲገቡ የራሳቸውን የይለፍ ቃል መምረጥ አለባቸው።",
   "Reset the password of {{who}}? A new temporary password will be sent by email and SMS, and they will be signed out.": "የ{{who}} የይለፍ ቃል ዳግም ይጀመር? አዲስ ጊዜያዊ የይለፍ ቃል በኢሜይልና በኤስኤምኤስ ይላካል፤ ከሲስተሙም ይወጣሉ።",
   "Password reset.": "የይለፍ ቃል ዳግም ተጀምሯል።",
-  "Could not reset the password": "የይለፍ ቃሉን ዳግም ማስጀመር አልተቻለም"
+  "Could not reset the password": "የይለፍ ቃሉን ዳግም ማስጀመር አልተቻለም",
+  "Language, password and account recovery.": "ቋንቋ፣ የይለፍ ቃል እና መለያ መመለሻ።",
+  "Language": "ቋንቋ",
+  "The language of the dashboard.": "የዳሽቦርዱ ቋንቋ።",
+  "If you forget your password, a temporary one is sent to this email and phone.": "የይለፍ ቃልዎን ቢረሱ ጊዜያዊ የይለፍ ቃል ወደዚህ ኢሜይልና ስልክ ይላካል።",
+  "Recovery contacts saved.": "የመመለሻ አድራሻዎች ተቀምጠዋል።",
+  "Change password": "የይለፍ ቃል ቀይር",
+  "You stay signed in on this device after changing it.": "ከቀየሩ በኋላ በዚህ መሣሪያ ላይ እንደገቡ ይቆያሉ።",
+  "Current password": "የአሁኑ የይለፍ ቃል",
+  "The new password must be different from the current one.": "አዲሱ የይለፍ ቃል ከአሁኑ የተለየ መሆን አለበት።",
+  "Password changed.": "የይለፍ ቃል ተቀይሯል።",
+  "Could not change the password": "የይለፍ ቃሉን መቀየር አልተቻለም"
 }

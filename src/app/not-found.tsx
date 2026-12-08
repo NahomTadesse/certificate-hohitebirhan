@@ -5,11 +5,10 @@ export default function NotFound() {
       <div className="text-center">
         <h1 className="text-9xl font-bold text-blue-600">404</h1>
         <h2 className="text-2xl font-semibold text-gray-800 dark:text-gray-200 mt-4">
-          Access Restricted
+          Page not found
         </h2>
         <p className="text-gray-600 dark:text-gray-400 mt-2 max-w-md">
-          You don't have permission to access this page. Please contact your administrator 
-          if you believe this is an error.
+          This page does not exist or has moved. Check the address, or go back to the dashboard.
         </p>
         <div className="mt-6">
           <a

@@ -1481,5 +1481,16 @@
   "A temporary password is sent to the user by email and SMS. They must choose their own password the first time they sign in.": "A temporary password is sent to the user by email and SMS. They must choose their own password the first time they sign in.",
   "Reset the password of {{who}}? A new temporary password will be sent by email and SMS, and they will be signed out.": "Reset the password of {{who}}? A new temporary password will be sent by email and SMS, and they will be signed out.",
   "Password reset.": "Password reset.",
-  "Could not reset the password": "Could not reset the password"
+  "Could not reset the password": "Could not reset the password",
+  "Language, password and account recovery.": "Language, password and account recovery.",
+  "Language": "Language",
+  "The language of the dashboard.": "The language of the dashboard.",
+  "If you forget your password, a temporary one is sent to this email and phone.": "If you forget your password, a temporary one is sent to this email and phone.",
+  "Recovery contacts saved.": "Recovery contacts saved.",
+  "Change password": "Change password",
+  "You stay signed in on this device after changing it.": "You stay signed in on this device after changing it.",
+  "Current password": "Current password",
+  "The new password must be different from the current one.": "The new password must be different from the current one.",
+  "Password changed.": "Password changed.",
+  "Could not change the password": "Could not change the password"
 }

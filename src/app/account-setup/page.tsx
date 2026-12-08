@@ -13,23 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { changePassword, fetchMyProfile, updateMyProfile } from "@/services/profileService";
 import { ACCOUNT_SETUP_COOKIE, clearAccountSetup, getCurrentUser, logoutUser } from "@/services/authService";
-
-const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/;
-const PHONE = /^\+?[0-9]{9,15}$/;
-
-/** Same rules as the backend (AuthenticationService.passwordProblem). */
-const passwordRules = (pw: string, personal: string[]) => [
-  { key: "len", label: "At least 8 characters", ok: pw.length >= 8 },
-  { key: "upper", label: "An uppercase letter", ok: /[A-Z]/.test(pw) },
-  { key: "lower", label: "A lowercase letter", ok: /[a-z]/.test(pw) },
-  { key: "digit", label: "A number", ok: /[0-9]/.test(pw) },
-  { key: "symbol", label: "A symbol (e.g. ! @ # $)", ok: /[^A-Za-z0-9\s]/.test(pw) },
-  {
-    key: "personal",
-    label: "Not your name, email or phone",
-    ok: !!pw && !personal.some((p) => p.length >= 4 && pw.toLowerCase().includes(p.toLowerCase())),
-  },
-];
+import { EMAIL_PATTERN as EMAIL, PHONE_PATTERN as PHONE, apiErrorMessage, passwordRules } from "@/utils/passwordRules";
 
 function AccountSetup() {
   const { t } = useTranslation();
@@ -90,14 +74,6 @@ function AccountSetup() {
     needPassword && (!pw.current || rules.some((r) => !r.ok) || pw.next !== pw.repeat || pw.next === pw.current);
   const canSave = !loading && !saving && !emailBad && !phoneBad && !passwordBad;
 
-  const messageOf = (e: any) => {
-    try {
-      return JSON.parse(e?.message || "")?.message || e?.message;
-    } catch {
-      return e?.message;
-    }
-  };
-
   const save = async () => {
     setError("");
     setSaving(true);
@@ -118,7 +94,7 @@ function AccountSetup() {
       toast.success(t("Your account is ready."));
       router.replace(next);
     } catch (e: any) {
-      setError(messageOf(e) || t("Something went wrong. Please try again."));
+      setError(apiErrorMessage(e) || t("Something went wrong. Please try again."));
     } finally {
       setSaving(false);
     }
