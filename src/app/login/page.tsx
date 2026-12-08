@@ -126,7 +126,9 @@ const Login = () => {
         Cookies.set("user_accountType", userData.accountType, { expires: 7, secure: true, sameSite: "strict" });
       }
       
-      router.push("/dashboard");
+      // go back to the page that asked for sign-in (same-site paths only, never another site)
+      const next = new URLSearchParams(window.location.search).get("next") || "";
+      router.push(next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard");
     } else {
       setError(result.error || "Login failed");
     }

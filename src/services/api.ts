@@ -3,6 +3,14 @@
 import { getCookie, setCookie, deleteCookie } from "cookies-next";
 import i18next from "@/services/i18next";
 
+// Same flags as at sign-in: HTTPS only in production, not sent on cross-site sub-requests.
+const TOKEN_COOKIE = {
+  maxAge: 60 * 60,
+  path: "/",
+  sameSite: "lax" as const,
+  secure: process.env.NODE_ENV === "production",
+};
+
 // Use the environment variable or fallback to the old behavior
 // const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "";
 const API_BASE = "https://certificate-api.hohitebirhan.com"
@@ -162,7 +170,7 @@ export const authenticatedFetch = async <T = any>(
 
       try {
         const newAccessToken = await refreshAccessToken(refreshToken);
-        setCookie("accessTokendash", newAccessToken);
+        setCookie("accessTokendash", newAccessToken, TOKEN_COOKIE);
         return await makeRequest(newAccessToken);
       } catch (refreshError) {
         window.location.href = "/login";
@@ -227,7 +235,7 @@ export const authenticatedFileUpload = async <T = any>(
 
       try {
         const newAccessToken = await refreshAccessToken(refreshToken);
-        setCookie("accessTokendash", newAccessToken);
+        setCookie("accessTokendash", newAccessToken, TOKEN_COOKIE);
         return await makeFileRequest(newAccessToken);
       } catch (refreshError) {
         window.location.href = "/login";
