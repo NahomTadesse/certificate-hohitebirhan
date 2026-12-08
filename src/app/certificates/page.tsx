@@ -33,6 +33,7 @@ import {
 
 import DashboardLayout from "../dashboard/layout";
 import ManualCertificateDialog from "@/components/ManualCertificateDialog";
+import GuestBaptismForm from "@/components/GuestBaptismForm";
 import {
   issueBaptismCertificate,
   verifyBaptismCertificate,
@@ -125,6 +126,9 @@ function CertificatesPageWr() {
   const [brideChildId, setBrideChildId] = useState(""); // WEDDING only, groom = childId
   const [burialPlace, setBurialPlace] = useState(""); // DEATH only
   const [deathMemberType, setDeathMemberType] = useState<"CHILD" | "FAMILY_HEAD" | "CLERGY">("CHILD");
+  // BAPTISM only: a registered member, or a guest who is not in the system
+  const [subjectKind, setSubjectKind] = useState<"MEMBER" | "GUEST">("MEMBER");
+  const isGuest = type === "BAPTISM" && subjectKind === "GUEST";
 
   const loadChildren = useCallback(async () => {
     setLoadingChildren(true);
@@ -366,6 +370,33 @@ function CertificatesPageWr() {
             <CardDescription>{t("Select the certificate type above and fill in the details")}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
+            {type === "BAPTISM" && (
+              <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
+                {(["MEMBER", "GUEST"] as const).map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    onClick={() => setSubjectKind(k)}
+                    className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                      subjectKind === k ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {k === "MEMBER" ? t("Member") : t("Guest (not a member)")}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {isGuest ? (
+              <GuestBaptismForm
+                fathers={fathers}
+                onIssued={(record) => {
+                  setGeneratedCert({ type: "BAPTISM", data: record, photos: {}, childIds: {} });
+                  loadRecords();
+                }}
+              />
+            ) : (
+            <>
             <div>
               <Label>{type === "WEDDING" ? t("Groom") : t("Child")} *</Label>
               <SearchableSelect
@@ -470,6 +501,8 @@ function CertificatesPageWr() {
             <Button onClick={handleGenerate} disabled={isSubmitting} size="lg" className="w-full">
               {isSubmitting ? t("Generating...") : t("Generate Certificate")}
             </Button>
+            </>
+            )}
           </CardContent>
         </Card>
 

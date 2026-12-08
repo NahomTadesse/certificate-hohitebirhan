@@ -1336,5 +1336,15 @@
   "Age group was set from the date of birth.": "Age group was set from the date of birth.",
   "No date of birth yet - choose the age group.": "No date of birth yet - choose the age group.",
   "A phone number is required for 18+.": "A phone number is required for 18+.",
-  "Phone number is required for members 18 and over.": "Phone number is required for members 18 and over."
+  "Phone number is required for members 18 and over.": "Phone number is required for members 18 and over.",
+  "Guest (not a member)": "Guest (not a member)",
+  "Full Name (Amharic)": "Full Name (Amharic)",
+  "Full Name (English)": "Full Name (English)",
+  "Father's Full Name": "Father's Full Name",
+  "Enter at least the first name and father's name.": "Enter at least the first name and father's name.",
+  "Father's full name is required": "Father's full name is required",
+  "Date of baptism is required": "Date of baptism is required",
+  "Date of baptism cannot be before date of birth.": "Date of baptism cannot be before date of birth.",
+  "Baptism must be at least {{min}} days after birth ({{days}} given).": "Baptism must be at least {{min}} days after birth ({{days}} given).",
+  "At least {{min}} days after birth.": "At least {{min}} days after birth."
 }

@@ -1361,5 +1361,14 @@
   "Age group was set from the date of birth.": "የዕድሜ ምድቡ ከትውልድ ቀን ተወስኗል።",
   "No date of birth yet - choose the age group.": "የትውልድ ቀን ገና አልገባም - የዕድሜ ምድቡን ይምረጡ።",
   "A phone number is required for 18+.": "ለ18 እና ከዚያ በላይ ስልክ ቁጥር ያስፈልጋል።",
-  "Phone number is required for members 18 and over.": "ዕድሜያቸው 18 እና ከዚያ በላይ ለሆኑ አባላት ስልክ ቁጥር ያስፈልጋል።"
+  "Phone number is required for members 18 and over.": "ዕድሜያቸው 18 እና ከዚያ በላይ ለሆኑ አባላት ስልክ ቁጥር ያስፈልጋል።",
+  "Guest (not a member)": "እንግዳ (አባል ያልሆነ)",
+  "Full Name (Amharic)": "ሙሉ ስም (አማርኛ)",
+  "Full Name (English)": "ሙሉ ስም (እንግሊዝኛ)",
+  "Enter at least the first name and father's name.": "ቢያንስ ስምና የአባት ስም ያስገቡ።",
+  "Father's full name is required": "የአባት ሙሉ ስም ያስፈልጋል",
+  "Date of baptism is required": "የጥምቀት ቀን ያስፈልጋል",
+  "Date of baptism cannot be before date of birth.": "የጥምቀት ቀን ከትውልድ ቀን በፊት ሊሆን አይችልም።",
+  "Baptism must be at least {{min}} days after birth ({{days}} given).": "ጥምቀት ከተወለደ ቢያንስ {{min}} ቀን በኋላ መሆን አለበት (የገባው {{days}} ቀን)።",
+  "At least {{min}} days after birth.": "ከተወለደ ቢያንስ {{min}} ቀን በኋላ።"
 }
