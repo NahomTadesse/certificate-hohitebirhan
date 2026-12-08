@@ -1353,5 +1353,6 @@
   "calculated from yearly rate": "ከዓመታዊ ክፍያ ይሰላል",
   "calculated from the standard fee": "ከመደበኛው ክፍያ ይሰላል",
   "Please fill in child and years.": "እባክዎ ልጁን እና ዓመታትን ይሙሉ።",
-  "Please fill in child and months.": "እባክዎ ልጁን እና ወራትን ይሙሉ።"
+  "Please fill in child and months.": "እባክዎ ልጁን እና ወራትን ይሙሉ።",
+  "Picking a day in either calendar fills the other. Pagume (the 13th month, 5 or 6 days) is included.": "በአንዱ የቀን መቁጠሪያ ቀን ሲመርጡ ሌላው በራሱ ይሞላል። ጳጉሜን (13ኛው ወር፣ 5 ወይም 6 ቀናት) ተካቷል።"
 }

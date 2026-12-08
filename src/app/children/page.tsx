@@ -56,7 +56,7 @@ import { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "@/components/ui/DataTable";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import DateInput from "@/components/DateInput";
+import DualDateInput from "@/components/DualDateInput";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -1036,17 +1036,20 @@ export default function ChildrenManagement() {
                     </Select>
                     {formErrors.gender && <p className="text-xs text-destructive">{formErrors.gender}</p>}
                   </div>
-                  <div className="space-y-1.5">
+                  <div className="space-y-1.5 sm:col-span-2">
                     <Label>{t("Date of Birth")} *</Label>
-                    <DateInput
+                    <DualDateInput
                       value={formState.dateOfBirth}
-                      onChange={(e) => {
-                        setFormState({ ...formState, dateOfBirth: e.target.value });
+                      max={new Date().toISOString().slice(0, 10)}
+                      onChange={(iso) => {
+                        setFormState({ ...formState, dateOfBirth: iso });
                         if (formErrors.dateOfBirth) setFormErrors({ ...formErrors, dateOfBirth: "" });
                       }}
-                      aria-invalid={!!formErrors.dateOfBirth}
-                      className={`w-full ${formErrors.dateOfBirth ? "border-destructive focus-visible:ring-destructive" : ""}`}
+                      className={formErrors.dateOfBirth ? "[&_input]:border-destructive [&_button]:border-destructive" : ""}
                     />
+                    <p className="text-xs text-muted-foreground">
+                      {t("Picking a day in either calendar fills the other. Pagume (the 13th month, 5 or 6 days) is included.")}
+                    </p>
                     {formErrors.dateOfBirth && <p className="text-xs text-destructive">{formErrors.dateOfBirth}</p>}
                   </div>
                 </div>

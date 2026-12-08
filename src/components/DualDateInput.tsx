@@ -1,0 +1,186 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
+import {
+  ETHIOPIAN_MONTHS_AM,
+  daysInEthiopianMonth,
+  ethiopianToIso,
+  isoToEthiopian,
+  todayEthiopian,
+} from "@/utils/ethiopianDate";
+
+interface DualDateInputProps {
+  /** Gregorian ISO "yyyy-MM-dd" (what the API uses) */
+  value?: string | null;
+  onChange: (iso: string) => void;
+  disabled?: boolean;
+  /** latest selectable Gregorian date, e.g. today for a date of birth */
+  max?: string;
+  min?: string;
+  className?: string;
+  id?: string;
+}
+
+// Sunday-first, like the Ethiopian week: እሑድ ሰኞ ማክሰኞ ረቡዕ ሐሙስ ዓርብ ቅዳሜ
+const WEEKDAYS_AM = ["እ", "ሰ", "ማ", "ረ", "ሐ", "ዓ", "ቅ"];
+
+/** "ጥር 17, 2005" */
+export const formatEthiopian = (iso?: string | null): string => {
+  const e = isoToEthiopian(iso);
+  return e ? `${ETHIOPIAN_MONTHS_AM[e.month - 1]} ${e.day}, ${e.year}` : "";
+};
+
+/**
+ * Date picker showing the Gregorian (G.C.) and Ethiopian (E.C.) calendars side by side.
+ * Picking a day in either one fills the other. Value in/out is always Gregorian ISO.
+ * The Ethiopian calendar includes Pagume (13th month, 5 or 6 days).
+ */
+export default function DualDateInput({ value, onChange, disabled, max, min, className, id }: DualDateInputProps) {
+  const selected = useMemo(() => isoToEthiopian(value), [value]);
+  const [open, setOpen] = useState(false);
+  const [view, setView] = useState<{ year: number; month: number }>(() => {
+    const base = selected || todayEthiopian();
+    return { year: base.year, month: base.month };
+  });
+
+  const openCalendar = (next: boolean) => {
+    if (next) {
+      const base = selected || todayEthiopian();
+      setView({ year: base.year, month: base.month });
+    }
+    setOpen(next);
+  };
+
+  const shift = (delta: number) => {
+    setView((v) => {
+      let m = v.month + delta;
+      let y = v.year;
+      if (m < 1) {
+        m = 13;
+        y -= 1;
+      } else if (m > 13) {
+        m = 1;
+        y += 1;
+      }
+      return { year: y, month: m };
+    });
+  };
+
+  const days = daysInEthiopianMonth(view.year, view.month);
+  const firstIso = ethiopianToIso(view.year, view.month, 1);
+  const leading = new Date(`${firstIso}T00:00:00Z`).getUTCDay(); // 0 = Sunday
+  const todayEt = todayEthiopian();
+
+  const outOfRange = (iso: string) => (max && iso > max) || (min && iso < min);
+
+  const pick = (day: number) => {
+    const iso = ethiopianToIso(view.year, view.month, day);
+    if (outOfRange(iso)) return;
+    onChange(iso);
+    setOpen(false);
+  };
+
+  return (
+    <div className={cn("grid grid-cols-2 gap-2", className)} id={id}>
+      {/* Gregorian */}
+      <div className="relative">
+        <Input
+          type="date"
+          disabled={disabled}
+          max={max}
+          min={min}
+          value={value ? String(value).slice(0, 10) : ""}
+          onChange={(e) => onChange(e.target.value)}
+          className="pr-12"
+          aria-label="Date (Gregorian calendar)"
+        />
+        <span className="pointer-events-none absolute right-9 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
+          G.C.
+        </span>
+      </div>
+
+      {/* Ethiopian */}
+      <Popover open={open} onOpenChange={openCalendar}>
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            disabled={disabled}
+            className="flex h-9 w-full items-center justify-between rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
+            aria-label="Date (Ethiopian calendar)"
+          >
+            <span className={cn(!selected && "text-muted-foreground")}>
+              {selected ? formatEthiopian(value) : "ቀን / ወር / ዓ.ም"}
+            </span>
+            <span className="flex items-center gap-1 text-xs text-muted-foreground">
+              E.C. <CalendarDays className="h-4 w-4" />
+            </span>
+          </button>
+        </PopoverTrigger>
+        <PopoverContent className="w-64 p-3" align="end">
+          <div className="mb-2 flex items-center justify-between">
+            <button type="button" onClick={() => shift(-1)} className="rounded p-1 hover:bg-muted" aria-label="Previous month">
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <div className="flex items-center gap-1 text-sm font-semibold">
+              <span>{ETHIOPIAN_MONTHS_AM[view.month - 1]}</span>
+              <select
+                aria-label="Year"
+                className="rounded border bg-transparent px-1 text-sm"
+                value={view.year}
+                onChange={(e) => setView((v) => ({ ...v, year: parseInt(e.target.value, 10) }))}
+              >
+                {Array.from({ length: 131 }, (_, i) => todayEt.year + 10 - i).map((y) => (
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
+                ))}
+              </select>
+              <span>ዓ.ም.</span>
+            </div>
+            <button type="button" onClick={() => shift(1)} className="rounded p-1 hover:bg-muted" aria-label="Next month">
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-7 gap-1 text-center text-xs">
+            {WEEKDAYS_AM.map((w) => (
+              <div key={w} className="py-1 text-muted-foreground">
+                {w}
+              </div>
+            ))}
+            {Array.from({ length: leading }, (_, i) => (
+              <div key={`b${i}`} />
+            ))}
+            {Array.from({ length: days }, (_, i) => i + 1).map((d) => {
+              const iso = ethiopianToIso(view.year, view.month, d);
+              const isSelected =
+                selected && selected.year === view.year && selected.month === view.month && selected.day === d;
+              const isToday = todayEt.year === view.year && todayEt.month === view.month && todayEt.day === d;
+              const blocked = !!outOfRange(iso);
+              return (
+                <button
+                  key={d}
+                  type="button"
+                  disabled={blocked}
+                  onClick={() => pick(d)}
+                  className={cn(
+                    "rounded py-1 text-sm",
+                    isSelected ? "bg-primary text-primary-foreground" : "hover:bg-muted",
+                    isToday && !isSelected && "font-bold underline",
+                    blocked && "cursor-not-allowed opacity-30 hover:bg-transparent"
+                  )}
+                >
+                  {d}
+                </button>
+              );
+            })}
+          </div>
+        </PopoverContent>
+      </Popover>
+    </div>
+  );
+}

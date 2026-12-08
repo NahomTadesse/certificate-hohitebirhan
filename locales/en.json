@@ -1328,5 +1328,6 @@
   "calculated from yearly rate": "calculated from yearly rate",
   "calculated from the standard fee": "calculated from the standard fee",
   "Please fill in child and years.": "Please fill in child and years.",
-  "Please fill in child and months.": "Please fill in child and months."
+  "Please fill in child and months.": "Please fill in child and months.",
+  "Picking a day in either calendar fills the other. Pagume (the 13th month, 5 or 6 days) is included.": "Picking a day in either calendar fills the other. Pagume (the 13th month, 5 or 6 days) is included."
 }
