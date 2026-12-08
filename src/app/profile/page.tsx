@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { User, KeyRound } from "lucide-react";
-import { useSelector } from "react-redux";
-import { RootState } from "@/store/store";
+import Link from "next/link";
+import { User, KeyRound, CheckCircle2, Circle } from "lucide-react";
 
 import DashboardLayout from "../dashboard/layout";
 import { Button } from "@/components/ui/button";
@@ -13,23 +12,21 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import PhoneInput from "@/components/PhoneInput";
 import { getPhoneValidationError } from "@/utils/phone";
-import { fetchUserProfile, updateUserProfile, changePassword } from "@/services/profileService";
+import { fetchMyProfile, updateMyProfile, changePassword } from "@/services/profileService";
+import { apiErrorMessage, passwordRules } from "@/utils/passwordRules";
 import { useTranslation } from "react-i18next";
 
+// Uses the signed-in user's own endpoints (GET /api/v1/auth/profile, PUT /api/v1/auth/Update/profile,
+// POST /api/v1/auth/change-password) - the backend knows who you are from the token, so no user id is needed.
 export default function ProfilePage() {
   const { t } = useTranslation();
-  const { accessToken, uuid } = useSelector((state: RootState) => state.auth);
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [changingPassword, setChangingPassword] = useState(false);
 
-  const [details, setDetails] = useState({
-    firstName: "",
-    middleName: "",
-    lastName: "",
-    phoneNumber: "",
-  });
+  const [details, setDetails] = useState({ firstName: "", lastName: "", phoneNumber: "" });
+  const [email, setEmail] = useState("");
 
   const [passwordForm, setPasswordForm] = useState({
     oldPassword: "",
@@ -38,33 +35,22 @@ export default function ProfilePage() {
   });
 
   useEffect(() => {
-    const load = async () => {
-      if (!accessToken) {
-        setLoading(false);
-        return;
-      }
-      try {
-        const profile = await fetchUserProfile(accessToken);
+    fetchMyProfile()
+      .then((res: any) => {
+        const d = res?.data ?? res ?? {};
         setDetails({
-          firstName: profile.customerFirstName || "",
-          middleName: "",
-          lastName: profile.customerLastName || "",
-          phoneNumber: "",
+          firstName: d.firstname || d.firstName || "",
+          lastName: d.lastname || d.lastName || "",
+          phoneNumber: d.phoneNumber || "",
         });
-      } catch (err: any) {
-        toast.error(err.message || "Failed to load profile");
-      } finally {
-        setLoading(false);
-      }
-    };
-    load();
-  }, [accessToken]);
+        setEmail(d.email || "");
+      })
+      .catch((err) => toast.error(apiErrorMessage(err) || t("Failed to load profile")))
+      .finally(() => setLoading(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleSaveDetails = async () => {
-    if (!uuid) {
-      toast.error("Missing user id");
-      return;
-    }
     const phoneError = getPhoneValidationError(details.phoneNumber);
     if (phoneError) {
       toast.error(phoneError);
@@ -72,39 +58,44 @@ export default function ProfilePage() {
     }
     setSaving(true);
     try {
-      await updateUserProfile(uuid, details);
-      toast.success("Profile updated successfully");
-    } catch (err: any) {
-      toast.error(err.message || "Failed to update profile");
+      const res: any = await updateMyProfile({
+        firstName: details.firstName.trim(),
+        lastName: details.lastName.trim(),
+        phoneNumber: details.phoneNumber.replace(/[\s-]/g, ""),
+      });
+      if (res && res.success === false) throw new Error(res.message);
+      toast.success(t("Profile updated successfully"));
+    } catch (err) {
+      toast.error(apiErrorMessage(err) || t("Failed to update profile"));
     } finally {
       setSaving(false);
     }
   };
 
+  const personal = useMemo(
+    () => [details.firstName, details.lastName, email.split("@")[0], details.phoneNumber].filter(Boolean),
+    [details, email]
+  );
+  const rules = passwordRules(passwordForm.newPassword, personal);
+  const passwordReady =
+    !!passwordForm.oldPassword &&
+    rules.every((r) => r.ok) &&
+    passwordForm.newPassword === passwordForm.confirmPassword &&
+    passwordForm.newPassword !== passwordForm.oldPassword;
+
   const handleChangePassword = async () => {
-    if (!uuid) {
-      toast.error("Missing user id");
-      return;
-    }
-    if (!passwordForm.oldPassword || !passwordForm.newPassword) {
-      toast.error("Please fill in both password fields");
-      return;
-    }
-    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
-      toast.error("New password and confirmation do not match");
-      return;
-    }
     setChangingPassword(true);
     try {
-      await changePassword({
-        userId: uuid,
+      const res: any = await changePassword({
+        userId: "", // set by the backend from the token
         oldPassword: passwordForm.oldPassword,
         newPassword: passwordForm.newPassword,
       });
-      toast.success("Password changed successfully");
+      if (res && typeof res.code === "number" && res.code >= 400) throw new Error(res.message);
+      toast.success(t("Password changed successfully"));
       setPasswordForm({ oldPassword: "", newPassword: "", confirmPassword: "" });
-    } catch (err: any) {
-      toast.error(err.message || "Failed to change password");
+    } catch (err) {
+      toast.error(apiErrorMessage(err) || t("Failed to change password"));
     } finally {
       setChangingPassword(false);
     }
@@ -129,19 +120,12 @@ export default function ProfilePage() {
               <p className="text-sm text-muted-foreground">{t("Loading...")}</p>
             ) : (
               <>
-                <div className="grid grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <Label>{t("First Name")}</Label>
                     <Input
                       value={details.firstName}
                       onChange={(e) => setDetails({ ...details, firstName: e.target.value })}
-                    />
-                  </div>
-                  <div>
-                    <Label>{t("Middle Name")}</Label>
-                    <Input
-                      value={details.middleName}
-                      onChange={(e) => setDetails({ ...details, middleName: e.target.value })}
                     />
                   </div>
                   <div>
@@ -151,6 +135,16 @@ export default function ProfilePage() {
                       onChange={(e) => setDetails({ ...details, lastName: e.target.value })}
                     />
                   </div>
+                </div>
+                <div>
+                  <Label>{t("Email")}</Label>
+                  <Input value={email} disabled />
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {t("Email and phone are used to recover your account.")}{" "}
+                    <Link href="/settings" className="text-primary hover:underline">
+                      {t("Change in Settings")}
+                    </Link>
+                  </p>
                 </div>
                 <PhoneInput
                   label={t("Phone Number")}
@@ -200,8 +194,19 @@ export default function ProfilePage() {
                 />
               </div>
             </div>
+            {passwordForm.confirmPassword && passwordForm.confirmPassword !== passwordForm.newPassword && (
+              <p className="text-xs text-destructive">{t("The passwords do not match.")}</p>
+            )}
+            <ul className="grid grid-cols-1 gap-1 rounded-lg border bg-muted/40 p-3 text-xs sm:grid-cols-3">
+              {rules.map((r) => (
+                <li key={r.key} className={`flex items-center gap-1.5 ${r.ok ? "text-emerald-700" : "text-muted-foreground"}`}>
+                  {r.ok ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Circle className="h-3.5 w-3.5" />}
+                  {t(r.label)}
+                </li>
+              ))}
+            </ul>
             <div className="flex justify-end">
-              <Button onClick={handleChangePassword} disabled={changingPassword}>
+              <Button onClick={handleChangePassword} disabled={changingPassword || !passwordReady}>
                 {changingPassword ? t("Updating...") : t("Update Password")}
               </Button>
             </div>

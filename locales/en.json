@@ -1492,5 +1492,12 @@
   "Current password": "Current password",
   "The new password must be different from the current one.": "The new password must be different from the current one.",
   "Password changed.": "Password changed.",
-  "Could not change the password": "Could not change the password"
+  "Could not change the password": "Could not change the password",
+  "Email and phone are used to recover your account.": "Email and phone are used to recover your account.",
+  "Change in Settings": "Change in Settings",
+  "Failed to load profile": "Failed to load profile",
+  "Profile updated successfully": "Profile updated successfully",
+  "Failed to update profile": "Failed to update profile",
+  "Password changed successfully": "Password changed successfully",
+  "Failed to change password": "Failed to change password"
 }

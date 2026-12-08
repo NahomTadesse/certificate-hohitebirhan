@@ -1516,5 +1516,12 @@
   "Current password": "የአሁኑ የይለፍ ቃል",
   "The new password must be different from the current one.": "አዲሱ የይለፍ ቃል ከአሁኑ የተለየ መሆን አለበት።",
   "Password changed.": "የይለፍ ቃል ተቀይሯል።",
-  "Could not change the password": "የይለፍ ቃሉን መቀየር አልተቻለም"
+  "Could not change the password": "የይለፍ ቃሉን መቀየር አልተቻለም",
+  "Email and phone are used to recover your account.": "ኢሜይልና ስልክ መለያዎን ለመመለስ ያገለግላሉ።",
+  "Change in Settings": "በቅንብሮች ውስጥ ይቀይሩ",
+  "Failed to load profile": "መገለጫውን መጫን አልተቻለም",
+  "Profile updated successfully": "መገለጫው ተዘምኗል",
+  "Failed to update profile": "መገለጫውን ማዘመን አልተቻለም",
+  "Password changed successfully": "የይለፍ ቃል ተቀይሯል",
+  "Failed to change password": "የይለፍ ቃሉን መቀየር አልተቻለም"
 }
