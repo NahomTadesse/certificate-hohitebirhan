@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { loginUser, forgotPassword, verifyTemporaryPassword, setNewPassword } from "@/services/authService";
+import { loginUser, forgotPassword, setNewPassword } from "@/services/authService";
+import { passwordRules } from "@/utils/passwordRules";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import Link from "next/link";
@@ -31,6 +32,8 @@ const Login = () => {
   const [forgotBusy, setForgotBusy] = useState(false);
   const [forgot, setForgot] = useState({ principal: "", temporaryPassword: "", newPassword: "", repeatPassword: "" });
 
+  const forgotRules = passwordRules(forgot.newPassword, [forgot.principal.split("@")[0]]);
+
   const openForgot = () => {
     setForgot({ principal: principal.trim(), temporaryPassword: "", newPassword: "", repeatPassword: "" });
     setForgotStep(1);
@@ -44,8 +47,9 @@ const Login = () => {
     }
     setForgotBusy(true);
     try {
-      await forgotPassword(forgot.principal.trim());
-      toast.success(t("A temporary password has been sent to you."));
+      // the backend gives the same answer whether or not the account exists
+      const res = await forgotPassword(forgot.principal.trim());
+      toast.success(res?.message || t("If an account exists, a temporary password was sent by email and SMS."), { duration: 8000 });
       setForgotStep(2);
     } catch (err: any) {
       toast.error(err.message || t("Request failed"));
@@ -63,12 +67,19 @@ const Login = () => {
       toast.error(t("Passwords do not match"));
       return;
     }
+    if (forgotRules.some((r) => !r.ok)) {
+      toast.error(t("The new password does not meet the rules below."));
+      return;
+    }
     setForgotBusy(true);
     try {
+      // one step: the temporary password proves who you are and the new password replaces it
+      // (calling verify-temporary-password first used up the temporary password, so setting the new one failed)
       const payload = { ...forgot, principal: forgot.principal.trim() };
-      await verifyTemporaryPassword(payload);
-      await setNewPassword(payload);
+      const res: any = await setNewPassword(payload);
+      if (res && typeof res.code === "number" && res.code >= 400) throw new Error(res.message);
       toast.success(t("Password updated. You can now log in."));
+      setPassword("");
       setForgotOpen(false);
     } catch (err: any) {
       toast.error(err.message || t("Request failed"));
@@ -264,7 +275,7 @@ const Login = () => {
               <DialogDescription>
                 {forgotStep === 1
                   ? t("Enter your email or phone number and we will send you a temporary password.")
-                  : t("Enter the temporary password you received and choose a new password.")}
+                  : t("Enter the temporary password from your email or SMS and choose a new password. It expires in 24 hours.")}
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-3">
@@ -301,7 +312,20 @@ const Login = () => {
                       value={forgot.repeatPassword}
                       onChange={(e) => setForgot({ ...forgot, repeatPassword: e.target.value })}
                     />
+                    {forgot.repeatPassword && forgot.repeatPassword !== forgot.newPassword && (
+                      <p className="mt-1 text-xs text-destructive">{t("The passwords do not match.")}</p>
+                    )}
                   </div>
+                  <ul className="grid grid-cols-2 gap-1 rounded-lg border bg-muted/40 p-3 text-xs">
+                    {forgotRules.map((r) => (
+                      <li key={r.key} className={r.ok ? "text-emerald-700" : "text-muted-foreground"}>
+                        {r.ok ? "✓" : "○"} {t(r.label)}
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="text-xs text-muted-foreground">
+                    {t("You can also sign in with the temporary password - you will then be asked to choose a new one.")}
+                  </p>
                 </>
               )}
             </div>

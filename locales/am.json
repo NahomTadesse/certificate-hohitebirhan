@@ -1544,5 +1544,9 @@
   "Images must be 1 MB or smaller.": "ምስሎች 1 MB ወይም ከዚያ በታች መሆን አለባቸው።",
   "SVG files are not allowed. Use PNG, JPG, WebP, GIF or ICO.": "SVG ፋይሎች አይፈቀዱም። PNG፣ JPG፣ WebP፣ GIF ወይም ICO ይጠቀሙ።",
   "Branding saved. It may take a moment to show everywhere.": "ብራንዲንግ ተቀምጧል። በሁሉም ቦታ ለመታየት ትንሽ ጊዜ ሊወስድ ይችላል።",
-  "Could not save the branding": "ብራንዲንጉን ማስቀመጥ አልተቻለም"
+  "Could not save the branding": "ብራንዲንጉን ማስቀመጥ አልተቻለም",
+  "If an account exists, a temporary password was sent by email and SMS.": "መለያው ካለ ጊዜያዊ የይለፍ ቃል በኢሜይልና በኤስኤምኤስ ተልኳል።",
+  "The new password does not meet the rules below.": "አዲሱ የይለፍ ቃል ከታች ያሉትን ደንቦች አያሟላም።",
+  "You can also sign in with the temporary password - you will then be asked to choose a new one.": "በጊዜያዊው የይለፍ ቃልም መግባት ይችላሉ - ከዚያ አዲስ እንዲመርጡ ይጠየቃሉ።",
+  "Enter the temporary password from your email or SMS and choose a new password. It expires in 24 hours.": "ከኢሜይልዎ ወይም ኤስኤምኤስዎ የደረሰዎትን ጊዜያዊ የይለፍ ቃል ያስገቡና አዲስ ይምረጡ። በ24 ሰዓት ውስጥ ጊዜው ያልፋል።"
 }

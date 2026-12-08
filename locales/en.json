@@ -1520,5 +1520,9 @@
   "Images must be 1 MB or smaller.": "Images must be 1 MB or smaller.",
   "SVG files are not allowed. Use PNG, JPG, WebP, GIF or ICO.": "SVG files are not allowed. Use PNG, JPG, WebP, GIF or ICO.",
   "Branding saved. It may take a moment to show everywhere.": "Branding saved. It may take a moment to show everywhere.",
-  "Could not save the branding": "Could not save the branding"
+  "Could not save the branding": "Could not save the branding",
+  "If an account exists, a temporary password was sent by email and SMS.": "If an account exists, a temporary password was sent by email and SMS.",
+  "The new password does not meet the rules below.": "The new password does not meet the rules below.",
+  "You can also sign in with the temporary password - you will then be asked to choose a new one.": "You can also sign in with the temporary password - you will then be asked to choose a new one.",
+  "Enter the temporary password from your email or SMS and choose a new password. It expires in 24 hours.": "Enter the temporary password from your email or SMS and choose a new password. It expires in 24 hours."
 }
