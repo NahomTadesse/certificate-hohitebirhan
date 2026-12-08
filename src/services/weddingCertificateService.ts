@@ -22,6 +22,16 @@ export interface WeddingCertificatePayload {
   witness3Name?: string;
   dateOfMarriage?: string;
   churchAdministratorName?: string;
+  groomFullNameEn?: string;
+  groomNationalityEn?: string;
+  brideFullNameEn?: string;
+  brideNationalityEn?: string;
+  countryEn?: string;
+  churchEn?: string;
+  officiatingPriestNameEn?: string;
+  witness1NameEn?: string;
+  witness2NameEn?: string;
+  witness3NameEn?: string;
 }
 
 export interface RevokePayload {

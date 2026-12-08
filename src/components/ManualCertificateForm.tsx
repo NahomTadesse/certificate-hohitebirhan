@@ -116,15 +116,13 @@ export default function ManualCertificateForm({
 }: ManualCertificateFormProps) {
   const { t } = useTranslation();
   const initialType = defaultType && types.includes(defaultType) ? defaultType : types[0];
-  const [form, setForm] = useState<ManualCertificatePayload>(() => ({
-    ...emptyForm(initialType),
-    originChurchName: defaultChurchName || "",
-  }));
+  const [form, setForm] = useState<ManualCertificatePayload>(() => emptyForm(initialType));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [duplicateWarning, setDuplicateWarning] = useState<string | null>(null);
   const [churches, setChurches] = useState<OriginChurchOption[]>([]);
-  const [churchNotListed, setChurchNotListed] = useState(!!defaultChurchName);
+  // Always start with the church dropdown; "Church not in the list?" switches to typing it in.
+  const [churchNotListed, setChurchNotListed] = useState(false);
   const [priests, setPriests] = useState<Priest[]>(priestsProp || []);
   const [priestChoice, setPriestChoice] = useState("");
   const [fatherTouched, setFatherTouched] = useState(false);
@@ -137,6 +135,21 @@ export default function ManualCertificateForm({
   useEffect(() => {
     fetchOriginChurches().then(setChurches).catch(() => setChurches([]));
   }, []);
+
+  /** Pick a church from the list: its English name (from the church record) fills the English field. */
+  const pickChurch = (id: string) => {
+    const ch = churches.find((c) => c.id === id);
+    setForm((f) => ({ ...f, originChurchId: id, churchNameEn: ch?.nameEn || "" }));
+    setErrors((e) => ({ ...e, church: "" }));
+  };
+
+  // Preselect the default church (e.g. the user's own church) once the list has loaded
+  useEffect(() => {
+    if (!defaultChurchName || !churches.length || form.originChurchId || churchNotListed) return;
+    const match = churches.find((c) => c.name.trim().toLowerCase() === defaultChurchName.trim().toLowerCase());
+    if (match) pickChurch(match.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [churches, defaultChurchName]);
 
   useEffect(() => {
     if (priestsProp) {
@@ -188,6 +201,7 @@ export default function ManualCertificateForm({
     if (!form.eventDate) e.eventDate = t("This date is required");
     else if (baptismRuleError) e.eventDate = baptismRuleError;
     if (!form.originChurchId && !form.originChurchName?.trim()) e.church = t("Select the church, or enter it if it is not listed");
+    if (!isDeath && !form.churchNameEn?.trim()) e.churchNameEn = t("Church name in English is printed on the certificate");
     if (isWedding && !form.spouseFullName?.trim()) e.spouseFullName = need;
     if (isWedding && !form.spouseFullNameEn?.trim()) e.spouseFullNameEn = need;
     if (isAdult && isBlankPhone(form.phoneNumber)) e.phoneNumber = t("Phone number is required for people 18 and over.");
@@ -199,12 +213,16 @@ export default function ManualCertificateForm({
   };
 
   const reset = () => {
-    setForm({ ...emptyForm(type), originChurchName: defaultChurchName || "" });
+    setForm(emptyForm(type));
     setErrors({});
     setDuplicateWarning(null);
     setPriestChoice("");
     setFatherTouched(false);
-    setChurchNotListed(!!defaultChurchName);
+    setChurchNotListed(false);
+    const match = defaultChurchName
+      ? churches.find((c) => c.name.trim().toLowerCase() === defaultChurchName.trim().toLowerCase())
+      : undefined;
+    if (match) setForm((f) => ({ ...emptyForm(type), originChurchId: match.id, churchNameEn: match.nameEn || "" }));
   };
 
   const submit = async (confirmDuplicate = false) => {
@@ -430,11 +448,8 @@ export default function ManualCertificateForm({
             <>
               <SearchableSelect
                 value={form.originChurchId || ""}
-                onChange={(v) => {
-                  set("originChurchId", v);
-                  setErrors((e) => ({ ...e, church: "" }));
-                }}
-                options={churches.map((c) => ({ value: c.id, label: c.name }))}
+                onChange={pickChurch}
+                options={churches.map((c) => ({ value: c.id, label: c.nameEn ? `${c.name} (${c.nameEn})` : c.name }))}
                 placeholder={t("Select a church")}
                 searchPlaceholder={t("Search churches...")}
               />
@@ -468,12 +483,15 @@ export default function ManualCertificateForm({
             className="text-xs text-primary hover:underline"
             onClick={() => {
               setChurchNotListed((v) => !v);
-              setForm((f) => ({ ...f, originChurchId: "", originChurchName: "", originChurchAddress: "" }));
+              setForm((f) => ({ ...f, originChurchId: "", originChurchName: "", originChurchAddress: "", churchNameEn: "" }));
             }}
           >
             {churchNotListed ? t("Choose from the church list") : t("Church not in the list?")}
           </button>
-          {churchNotListed && textField("churchNameEn", "Church name (English)")}
+          {textField("churchNameEn", "Church name (English)", {
+            required: !isDeath,
+            placeholder: churchNotListed ? undefined : t("Filled from the church record - type it if empty"),
+          })}
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

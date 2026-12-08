@@ -107,6 +107,7 @@ export default function ChurchManagement() {
 
   const [formState, setFormState] = useState({
     name: "",
+    nameEn: "",
     diocese: "",
     address: defaultAddress,
   });
@@ -212,6 +213,7 @@ export default function ChurchManagement() {
           </div>
           <div>
             <div className="font-semibold">{row.original.name}</div>
+            {row.original.nameEn && <div className="text-xs text-muted-foreground">{row.original.nameEn}</div>}
             <div className="text-sm text-muted-foreground">{row.original.address?.city || "-"}</div>
           </div>
         </div>
@@ -305,6 +307,7 @@ export default function ChurchManagement() {
     setSelectedChurch(null);
     setFormState({
       name: "",
+      nameEn: "",
       diocese: "",
       address: { ...defaultAddress },
     });
@@ -315,6 +318,7 @@ export default function ChurchManagement() {
   const handleEdit = (church: Church) => {
     setFormState({
       name: church.name || "",
+      nameEn: church.nameEn || "",
       diocese: church.diocese || "",
       address: normalizeAddress(church.address),
     });
@@ -335,13 +339,14 @@ export default function ChurchManagement() {
       if (selectedChurch) {
         const updatePayload = {
           name: formState.name,
+          nameEn: formState.nameEn.trim(),
           diocese: formState.diocese,
           address: formState.address,
         };
         await updateChurch(selectedChurch.id, updatePayload);
         toast.success("Church updated successfully!");
       } else {
-        await createChurch(formState);
+        await createChurch({ ...formState, nameEn: formState.nameEn.trim() || undefined });
         toast.success("Church created successfully!");
       }
 
@@ -457,6 +462,17 @@ export default function ChurchManagement() {
                     onChange={(e) => setFormState({ ...formState, name: e.target.value })}
                     placeholder={t("e.g. St. Mary Church")}
                   />
+                </div>
+                <div>
+                  <Label>{t("Church Name (English)")}</Label>
+                  <Input
+                    value={formState.nameEn}
+                    onChange={(e) => setFormState({ ...formState, nameEn: e.target.value })}
+                    placeholder={t("e.g. Bole Hohite Birhan St. Mary Church")}
+                  />
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {t("Printed on the English side of certificates.")}
+                  </p>
                 </div>
                 <div>
                   <Label>{t("Diocese")} *</Label>

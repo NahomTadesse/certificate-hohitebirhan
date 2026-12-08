@@ -29,6 +29,11 @@ export interface CreateDeathRecordPayload {
   burialPlace?: string;
   officiant?: string;
   remarks?: string;
+  fullNameEn?: string;
+  burialPlaceEn?: string;
+  officiantEn?: string;
+  remarksEn?: string;
+  countryEn?: string;
 }
 
 export interface RevokePayload {

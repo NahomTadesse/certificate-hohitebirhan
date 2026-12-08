@@ -23,6 +23,19 @@ export interface BaptismCertificatePayload {
   baptizingPriestId?: string;
   baptizingPriestName?: string;
   churchAdministratorName?: string;
+  // English side of the certificate (the backend falls back to the child / church / priest records)
+  familyNameEn?: string;
+  properNameEn?: string;
+  christianNameEn?: string;
+  fatherNameEn?: string;
+  motherNameEn?: string;
+  godParentNameEn?: string;
+  countryEn?: string;
+  placeOfBirthEn?: string;
+  nationalityEn?: string;
+  churchEn?: string;
+  citizenshipEn?: string;
+  baptizingPriestNameEn?: string;
 }
 
 export interface RevokePayload {

@@ -235,6 +235,10 @@ export default function ChildrenManagement() {
     placeOfBirth: "",
     nationality: "",
     motherName: "",
+    christianNameEn: "",
+    motherNameEn: "",
+    placeOfBirthEn: "",
+    nationalityEn: "",
     email: "",
     phoneNumber: "",
     dateOfBirth: "",
@@ -561,6 +565,10 @@ export default function ChildrenManagement() {
       placeOfBirth: "",
       nationality: "",
       motherName: "",
+      christianNameEn: "",
+      motherNameEn: "",
+      placeOfBirthEn: "",
+      nationalityEn: "",
       email: "",
       phoneNumber: "",
       dateOfBirth: "",
@@ -590,6 +598,10 @@ export default function ChildrenManagement() {
       placeOfBirth: a.placeOfBirth || "",
       nationality: a.nationality || "",
       motherName: a.motherName || "",
+      christianNameEn: a.christianNameEn || "",
+      motherNameEn: a.motherNameEn || "",
+      placeOfBirthEn: a.placeOfBirthEn || "",
+      nationalityEn: a.nationalityEn || "",
       email: "",
       phoneNumber: c.phoneNumber || "",
       dateOfBirth: c.dateOfBirth ? String(c.dateOfBirth).slice(0, 10) : "",
@@ -1179,35 +1191,39 @@ export default function ChildrenManagement() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <Label>{t("Christian Name")}</Label>
-                    <Input
-                      value={formState.christianName}
-                      onChange={(e) => setFormState({ ...formState, christianName: e.target.value })}
-                      placeholder={t("Christian name")}
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label>{t("Mother's Name")}</Label>
-                    <Input
-                      value={formState.motherName}
-                      onChange={(e) => setFormState({ ...formState, motherName: e.target.value })}
-                      placeholder={t("Mother's name")}
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <Label>{t("Place of Birth")}</Label>
-                    <Input value={formState.placeOfBirth} onChange={(e) => setFormState({ ...formState, placeOfBirth: e.target.value })} />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label>{t("Nationality")}</Label>
-                    <Input value={formState.nationality} onChange={(e) => setFormState({ ...formState, nationality: e.target.value })} />
-                  </div>
-                </div>
+                <p className="pt-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  {t("Other details (Amharic | English)")}
+                </p>
+                {(
+                  [
+                    ["christianName", "Christian Name"],
+                    ["motherName", "Mother's Name"],
+                    ["placeOfBirth", "Place of Birth"],
+                    ["nationality", "Nationality"],
+                  ] as const
+                ).map(([key, label]) => {
+                  const enKey = `${key}En` as const;
+                  return (
+                    <div key={key} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="space-y-1.5">
+                        <Label>{t(label)}</Label>
+                        <Input
+                          value={formState[key]}
+                          onChange={(e) => setFormState({ ...formState, [key]: e.target.value })}
+                          placeholder={t(label)}
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label>{t(`${label} (English)`)}</Label>
+                        <Input
+                          value={formState[enKey]}
+                          onChange={(e) => setFormState({ ...formState, [enKey]: e.target.value })}
+                          placeholder={t(label)}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
               </TabsContent>
 
               <TabsContent value="family" className="space-y-4 py-4">
