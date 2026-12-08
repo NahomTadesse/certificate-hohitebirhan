@@ -1370,5 +1370,12 @@
   "Date of baptism is required": "የጥምቀት ቀን ያስፈልጋል",
   "Date of baptism cannot be before date of birth.": "የጥምቀት ቀን ከትውልድ ቀን በፊት ሊሆን አይችልም።",
   "Baptism must be at least {{min}} days after birth ({{days}} given).": "ጥምቀት ከተወለደ ቢያንስ {{min}} ቀን በኋላ መሆን አለበት (የገባው {{days}} ቀን)።",
-  "At least {{min}} days after birth.": "ከተወለደ ቢያንስ {{min}} ቀን በኋላ።"
+  "At least {{min}} days after birth.": "ከተወለደ ቢያንስ {{min}} ቀን በኋላ።",
+  "Show children": "ልጆችን አሳይ",
+  "Hide children": "ልጆችን ደብቅ",
+  "Sebeka ID": "የሰበካ መለያ",
+  "more": "ተጨማሪ",
+  "View all": "ሁሉንም አሳይ",
+  "No children assigned to this father.": "ለዚህ አባት የተመደቡ ልጆች የሉም።",
+  "Could not load children.": "ልጆችን መጫን አልተቻለም።"
 }

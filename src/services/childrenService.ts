@@ -270,6 +270,18 @@ export const fetchChildrenByFather = async (
   return extractChildList(response);
 };
 
+// GET: Children by father with the total count (newest first) - for the Father Details "Show children" panel
+export const fetchChildrenByFatherPage = async (
+  fatherId: string,
+  page = 0,
+  size = 10
+): Promise<ApiPage<Child>> => {
+  const response = await authenticatedFetch<any>(
+    `/api/children/father/${fatherId}?page=${page}&size=${size}`
+  );
+  return unwrapPage<Child>(response);
+};
+
 // GET: Look up a child by identifier (Sebeka member id / phone / QR id) - /api/children/lookup
 export const lookupChild = async (identifier: string): Promise<Child | null> => {
   const response = await authenticatedFetch<any>(`/api/children/lookup?identifier=${encodeURIComponent(identifier)}`);

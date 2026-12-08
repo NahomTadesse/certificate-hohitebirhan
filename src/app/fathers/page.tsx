@@ -1481,6 +1481,7 @@ import { fetchChurchesForDropdown } from "@/services/churchService";
 import { fetchDiocesesForDropdown } from "@/services/dioceseService";
 import { fetchNamePrefixesForGender, prefixDisplay, NamePrefix } from "@/services/namePrefixService";
 import PhotoAvatar from "@/components/PhotoAvatar";
+import FatherChildrenPanel from "@/components/FatherChildrenPanel";
 import { getFatherPhotoUrl } from "@/utils/imageUrl";
 import SearchableSelect from "@/components/SearchableSelect";
 import PhoneInput from "@/components/PhoneInput";
@@ -2408,10 +2409,10 @@ const loadData = useCallback(async (search?: string, pageArg?: number) => {
                                   <Label className="text-muted-foreground">{t("End Date")}</Label>
                                   <p className="font-semibold">{info.endDate ? formatDate(info.endDate) : "-"}</p>
                                 </div>
-                                <div>
-                                  <Label className="text-muted-foreground">{t("Number of Children")}</Label>
-                                  <p className="font-semibold">{info.numberOfChildren || 0}</p>
-                                </div>
+                                <FatherChildrenPanel
+                                  fatherId={selectedFather.id}
+                                  numberOfChildren={info.numberOfChildren || 0}
+                                />
                               </div>
                             </div>
                           ))}

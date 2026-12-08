@@ -1346,5 +1346,12 @@
   "Date of baptism is required": "Date of baptism is required",
   "Date of baptism cannot be before date of birth.": "Date of baptism cannot be before date of birth.",
   "Baptism must be at least {{min}} days after birth ({{days}} given).": "Baptism must be at least {{min}} days after birth ({{days}} given).",
-  "At least {{min}} days after birth.": "At least {{min}} days after birth."
+  "At least {{min}} days after birth.": "At least {{min}} days after birth.",
+  "Show children": "Show children",
+  "Hide children": "Hide children",
+  "Sebeka ID": "Sebeka ID",
+  "more": "more",
+  "View all": "View all",
+  "No children assigned to this father.": "No children assigned to this father.",
+  "Could not load children.": "Could not load children."
 }
