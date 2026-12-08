@@ -1054,25 +1054,6 @@ export default function ChildrenManagement() {
                     </Select>
                     {formErrors.gender && <p className="text-xs text-destructive">{formErrors.gender}</p>}
                   </div>
-                  <div className="space-y-1.5 sm:col-span-2">
-                    <Label>{t("Date of Birth")} *</Label>
-                    <DualDateInput
-                      value={formState.dateOfBirth}
-                      max={new Date().toISOString().slice(0, 10)}
-                      onChange={(iso) => {
-                        setFormState({ ...formState, dateOfBirth: iso });
-                        if (formErrors.dateOfBirth) setFormErrors({ ...formErrors, dateOfBirth: "" });
-                      }}
-                      invalid={!!formErrors.dateOfBirth}
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      {t("Picking a day in either calendar fills the other. Pagume (the 13th month, 5 or 6 days) is included.")}
-                    </p>
-                    {formErrors.dateOfBirth && <p className="text-xs text-destructive">{formErrors.dateOfBirth}</p>}
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div className="space-y-1.5">
                     <Label>{t("Prefix")}</Label>
                     <Select
@@ -1101,6 +1082,27 @@ export default function ChildrenManagement() {
                       </SelectContent>
                     </Select>
                   </div>
+                </div>
+
+                  <div className="space-y-1.5">
+                    <Label>{t("Date of Birth")} *</Label>
+                    <DualDateInput
+                      value={formState.dateOfBirth}
+                      max={new Date().toISOString().slice(0, 10)}
+                      onChange={(iso) => {
+                        setFormState({ ...formState, dateOfBirth: iso });
+                        if (formErrors.dateOfBirth) setFormErrors({ ...formErrors, dateOfBirth: "" });
+                      }}
+                      invalid={!!formErrors.dateOfBirth}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      {t("Type or pick the date in either calendar - the other fills in. Ethiopian dates: day/month/year, month 1-13 (13 = Pagume).")}
+                    </p>
+                    {formErrors.dateOfBirth && <p className="text-xs text-destructive">{formErrors.dateOfBirth}</p>}
+                  </div>
+
+                <p className="pt-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("Name (Amharic)")}</p>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div className="space-y-1.5">
                     <Label>{t("First Name")} *</Label>
                     <Input
@@ -1123,9 +1125,6 @@ export default function ChildrenManagement() {
                       placeholder="Middle name"
                     />
                   </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div className="space-y-1.5">
                     <Label>{t("Last Name")} *</Label>
                     <Input
@@ -1140,24 +1139,9 @@ export default function ChildrenManagement() {
                     />
                     {formErrors.lastName && <p className="text-xs text-destructive">{formErrors.lastName}</p>}
                   </div>
-                  <div className="space-y-1.5">
-                    <Label>{t("Christian Name")}</Label>
-                    <Input
-                      value={formState.christianName}
-                      onChange={(e) => setFormState({ ...formState, christianName: e.target.value })}
-                      placeholder={t("Christian name")}
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label>{t("Mother's Name")}</Label>
-                    <Input
-                      value={formState.motherName}
-                      onChange={(e) => setFormState({ ...formState, motherName: e.target.value })}
-                      placeholder={t("Mother's name")}
-                    />
-                  </div>
                 </div>
 
+                <p className="pt-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("Name (English)")}</p>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div className="space-y-1.5">
                     <Label>{t("First Name (English)")} *</Label>
@@ -1192,6 +1176,25 @@ export default function ChildrenManagement() {
                       className={formErrors.lastNameEn ? "border-destructive focus-visible:ring-destructive" : ""}
                     />
                     {formErrors.lastNameEn && <p className="text-xs text-destructive">{formErrors.lastNameEn}</p>}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <Label>{t("Christian Name")}</Label>
+                    <Input
+                      value={formState.christianName}
+                      onChange={(e) => setFormState({ ...formState, christianName: e.target.value })}
+                      placeholder={t("Christian name")}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>{t("Mother's Name")}</Label>
+                    <Input
+                      value={formState.motherName}
+                      onChange={(e) => setFormState({ ...formState, motherName: e.target.value })}
+                      placeholder={t("Mother's name")}
+                    />
                   </div>
                 </div>
 

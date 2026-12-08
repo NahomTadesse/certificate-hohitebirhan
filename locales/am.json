@@ -1456,5 +1456,6 @@
   "from the date of birth": "ከትውልድ ቀን",
   "Phone number required": "ስልክ ቁጥር ያስፈልጋል",
   "Enter the date of birth on Personal Info - the age group is worked out from it. A phone number is required for 18 and over.": "የትውልድ ቀንን በግል መረጃ ላይ ያስገቡ - የዕድሜ ምድቡ ከዚያ ይሰላል። ለ18 እና ከዚያ በላይ ስልክ ቁጥር ያስፈልጋል።",
-  "A similar certificate already exists.": "ተመሳሳይ የምስክር ወረቀት አስቀድሞ አለ።"
+  "A similar certificate already exists.": "ተመሳሳይ የምስክር ወረቀት አስቀድሞ አለ።",
+  "Type or pick the date in either calendar - the other fills in. Ethiopian dates: day/month/year, month 1-13 (13 = Pagume).": "ቀኑን በማንኛውም የቀን አቆጣጠር ይጻፉ ወይም ይምረጡ - ሌላኛው በራሱ ይሞላል። የኢትዮጵያ ቀን፡ ቀን/ወር/ዓ.ም፣ ወር 1-13 (13 = ጳጉሜን)።"
 }

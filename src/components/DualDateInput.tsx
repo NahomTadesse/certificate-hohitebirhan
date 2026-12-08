@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -41,9 +41,57 @@ export const formatEthiopian = (iso?: string | null): string => {
  * Picking a day in either one fills the other. Value in/out is always Gregorian ISO.
  * The Ethiopian calendar includes Pagume (13th month, 5 or 6 days).
  */
+/** "28/9/2017" (day/month/year, month 1-13) for the typed Ethiopian field */
+const toEtText = (iso?: string | null): string => {
+  const e = isoToEthiopian(iso);
+  return e ? `${e.day}/${e.month}/${e.year}` : "";
+};
+
+/** Parses a typed Ethiopian date "d/m/yyyy" (also "d.m.yyyy", "d-m-yyyy", "d m yyyy"). */
+const parseEtText = (text: string): string | null => {
+  const m = text.trim().match(/^(\d{1,2})[\/.\-\s]+(\d{1,2})[\/.\-\s]+(\d{4})$/);
+  if (!m) return null;
+  const day = parseInt(m[1], 10);
+  const month = parseInt(m[2], 10);
+  const year = parseInt(m[3], 10);
+  if (month < 1 || month > 13 || day < 1 || day > daysInEthiopianMonth(year, month)) return null;
+  return ethiopianToIso(year, month, day);
+};
+
 export default function DualDateInput({ value, onChange, disabled, max, min, className, id, invalid }: DualDateInputProps) {
   const selected = useMemo(() => isoToEthiopian(value), [value]);
   const [open, setOpen] = useState(false);
+  // what is typed in the Ethiopian field; kept in sync with the value unless the user is typing
+  const [etText, setEtText] = useState(() => toEtText(value));
+  const [etFocused, setEtFocused] = useState(false);
+  const [etError, setEtError] = useState("");
+
+  useEffect(() => {
+    if (!etFocused) {
+      setEtText(toEtText(value));
+      setEtError("");
+    }
+  }, [value, etFocused]);
+
+  const typeEt = (text: string) => {
+    setEtText(text);
+    if (!text.trim()) {
+      setEtError("");
+      if (value) onChange("");
+      return;
+    }
+    const iso = parseEtText(text);
+    if (!iso) {
+      setEtError("ቀን/ወር/ዓ.ም — e.g. 28/9/2017");
+      return;
+    }
+    if (outOfRange(iso)) {
+      setEtError("Date out of range");
+      return;
+    }
+    setEtError("");
+    onChange(iso);
+  };
   const [view, setView] = useState<{ year: number; month: number }>(() => {
     const base = selected || todayEthiopian();
     return { year: base.year, month: base.month };
@@ -87,7 +135,7 @@ export default function DualDateInput({ value, onChange, disabled, max, min, cla
   };
 
   return (
-    <div className={cn("grid grid-cols-2 gap-2", className)} id={id}>
+    <div className={cn("grid grid-cols-2 items-start gap-2", className)} id={id}>
       {/* Gregorian */}
       <div className="relative">
         <Input
@@ -107,26 +155,45 @@ export default function DualDateInput({ value, onChange, disabled, max, min, cla
         </span>
       </div>
 
-      {/* Ethiopian */}
+      {/* Ethiopian: type day/month/year, or pick from the calendar */}
       <Popover open={open} onOpenChange={openCalendar}>
-        <PopoverTrigger asChild>
-          <button
-            type="button"
+        <div>
+        <div className="relative">
+          <Input
+            type="text"
+            inputMode="numeric"
             disabled={disabled}
-            className={cn(
-              "flex h-9 w-full items-center justify-between rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50",
-              invalid && "border-destructive"
-            )}
+            value={etText}
+            placeholder="ቀን/ወር/ዓ.ም"
+            onChange={(e) => typeEt(e.target.value)}
+            onFocus={() => setEtFocused(true)}
+            onBlur={() => {
+              setEtFocused(false);
+              if (!etError) setEtText(toEtText(value));
+            }}
+            className={cn("pr-28", (invalid || etError) && "border-destructive focus-visible:ring-destructive/30")}
+            aria-invalid={invalid || !!etError || undefined}
             aria-label="Date (Ethiopian calendar)"
-          >
-            <span className={cn(!selected && "text-muted-foreground")}>
-              {selected ? formatEthiopian(value) : "ቀን / ወር / ዓ.ም"}
+            title={etError || (selected ? formatEthiopian(value) : "day/month/year")}
+          />
+          <div className="absolute right-1 top-1/2 flex -translate-y-1/2 items-center gap-1">
+            <span className="pointer-events-none max-w-16 truncate text-xs text-muted-foreground">
+              {selected ? ETHIOPIAN_MONTHS_AM[selected.month - 1] : "E.C."}
             </span>
-            <span className="flex items-center gap-1 text-xs text-muted-foreground">
-              E.C. <CalendarDays className="h-4 w-4" />
-            </span>
-          </button>
-        </PopoverTrigger>
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                disabled={disabled}
+                className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                aria-label="Open Ethiopian calendar"
+              >
+                <CalendarDays className="h-4 w-4" />
+              </button>
+            </PopoverTrigger>
+          </div>
+        </div>
+        {etError && <p className="mt-1 text-xs text-destructive">{etError}</p>}
+        </div>
         <PopoverContent className="w-64 p-3" align="end">
           <div className="mb-2 flex items-center justify-between">
             <button type="button" onClick={() => shift(-1)} className="rounded p-1 hover:bg-muted" aria-label="Previous month">
