@@ -148,6 +148,13 @@ export const authenticatedFetch = async <T = any>(
 
     if (!response.ok) {
       const errorText = await response.text();
+      // Account setup not finished (temporary password / missing email or phone): send to the setup page
+      if (response.status === 403 && /PASSWORD_CHANGE_REQUIRED|PROFILE_COMPLETION_REQUIRED/.test(errorText)) {
+        if (typeof window !== "undefined" && window.location.pathname !== "/account-setup") {
+          window.location.href = "/account-setup";
+        }
+        throw new Error("Please finish setting up your account first.");
+      }
       const error = new Error(errorText || response.statusText);
       (error as any).status = response.status;
       throw error;

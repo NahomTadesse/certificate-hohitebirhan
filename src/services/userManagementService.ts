@@ -120,6 +120,11 @@ export const updateUser = async (userId: string, payload: UpdateUserPayload): Pr
   });
 };
 
+// POST: Admin reset - new temporary password by email + SMS, user must change it at sign-in
+export const resetUserPassword = async (userId: string): Promise<BaseResponse> => {
+  return await authenticatedFetch<BaseResponse>(`/api/v1/auth/${userId}/reset-password`, { method: "POST" });
+};
+
 // PUT: Quick enable/disable toggle from the users table
 export const setUserStatus = async (userId: string, status: UserStatus): Promise<BaseResponse> => {
   return await updateUser(userId, { status });

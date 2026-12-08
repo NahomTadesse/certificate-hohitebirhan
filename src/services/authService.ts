@@ -32,7 +32,14 @@ export interface UserData {
   userId: string;
   role: string;
   accountType?: string;
+  /** First sign-in or admin reset: must set own password before using the dashboard */
+  passwordChangeRequired?: boolean;
+  /** No email or phone on the account: both are needed to recover it */
+  profileCompletionRequired?: boolean;
 }
+
+/** Cookie that keeps the user on /account-setup until the password / email / phone step is done. */
+export const ACCOUNT_SETUP_COOKIE = "account_setup";
 
 export interface LoginResponse {
   success: boolean;
@@ -71,9 +78,27 @@ export interface RegisterResponse {
   error?: string;
 }
 
+/** Remember (or clear) that the account setup step is still open. */
+export const markAccountSetup = (u: { passwordChangeRequired?: boolean; profileCompletionRequired?: boolean }) => {
+  if (u.passwordChangeRequired || u.profileCompletionRequired) {
+    setCookie(ACCOUNT_SETUP_COOKIE, [u.passwordChangeRequired && "password", u.profileCompletionRequired && "profile"].filter(Boolean).join(","), {
+      maxAge: 60 * 60 * 24,
+      path: "/",
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+    });
+  } else {
+    clearAccountSetup();
+  }
+};
+
+export const clearAccountSetup = () => {
+  document.cookie = `${ACCOUNT_SETUP_COOKIE}=; path=/; expires=Thu, 01 Jan 1970 00:00:01 GMT;`;
+};
+
 export const loginUser = async (credentials: LoginCredentials): Promise<LoginResponse> => {
   try {
-    const url = joinApiUrl("api/v1/auth/login");
+    const url = joinApiUrl("api/v1/auth/admin/login");
     console.log("Login URL:", url); // Debug log
     
     const response = await fetch(url, {
@@ -109,7 +134,10 @@ export const loginUser = async (credentials: LoginCredentials): Promise<LoginRes
         userId: responseData.userId,
         role: responseData.role || "user",
         accountType: responseData.accountType,
+        passwordChangeRequired: !!responseData.passwordChangeRequired,
+        profileCompletionRequired: !!responseData.profileCompletionRequired,
       };
+      markAccountSetup(userData);
       
       // Store the token
       setCookie("accessTokendash", userData.token, {
@@ -210,6 +238,7 @@ export const logoutUser = () => {
   document.cookie = "refreshToken=; path=/; expires=Thu, 01 Jan 1970 00:00:01 GMT;";
   document.cookie = "refreshTokendash=; path=/; expires=Thu, 01 Jan 1970 00:00:01 GMT;";
   document.cookie = "user=; path=/; expires=Thu, 01 Jan 1970 00:00:01 GMT;";
+  document.cookie = "account_setup=; path=/; expires=Thu, 01 Jan 1970 00:00:01 GMT;";
   window.location.href = "/login";
 };
 

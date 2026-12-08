@@ -24,7 +24,16 @@ export function middleware(req: NextRequest) {
 
   const signedIn =
     hasLiveToken(req.cookies.get("accessTokendash")?.value) || !!req.cookies.get("refreshTokendash")?.value;
-  if (signedIn) return NextResponse.next();
+  if (signedIn) {
+    // temporary password / missing email or phone: only the setup page until it is done
+    if (req.cookies.get("account_setup")?.value && pathname !== "/account-setup") {
+      const setup = req.nextUrl.clone();
+      setup.pathname = "/account-setup";
+      setup.search = `?next=${encodeURIComponent(pathname + search)}`;
+      return NextResponse.redirect(setup);
+    }
+    return NextResponse.next();
+  }
 
   const login = req.nextUrl.clone();
   login.pathname = "/login";

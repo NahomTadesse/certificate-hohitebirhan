@@ -128,7 +128,13 @@ const Login = () => {
       
       // go back to the page that asked for sign-in (same-site paths only, never another site)
       const next = new URLSearchParams(window.location.search).get("next") || "";
-      router.push(next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard");
+      const target = next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
+      // first sign-in / admin reset / missing email or phone: finish account setup first
+      if (userData?.passwordChangeRequired || userData?.profileCompletionRequired) {
+        router.push(`/account-setup?next=${encodeURIComponent(target)}`);
+      } else {
+        router.push(target);
+      }
     } else {
       setError(result.error || "Login failed");
     }
