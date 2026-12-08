@@ -40,7 +40,7 @@ import {
 
 import DashboardLayout from "../dashboard/layout";
 import ManualCertificateDialog from "@/components/ManualCertificateDialog";
-import GuestBaptismForm from "@/components/GuestBaptismForm";
+import ManualCertificateForm from "@/components/ManualCertificateForm";
 import FormSection from "@/components/FormSection";
 import { formatDate } from "@/utils/ethiopianDate";
 import DualDateInput, { formatEthiopian } from "@/components/DualDateInput";
@@ -160,9 +160,10 @@ function CertificatesPageWr() {
   const [brideChildId, setBrideChildId] = useState(""); // WEDDING only, groom = childId
   const [burialPlace, setBurialPlace] = useState(""); // DEATH only
   const [deathMemberType, setDeathMemberType] = useState<"CHILD" | "FAMILY_HEAD" | "CLERGY">("CHILD");
-  // BAPTISM only: a registered member, or a guest who is not in the system
+  // A registered member of the church (has an id), or a guest who is not in the system.
+  // Guest certificates use the same form as Manual Certificate and are saved as holderType = GUEST.
   const [subjectKind, setSubjectKind] = useState<"MEMBER" | "GUEST">("MEMBER");
-  const isGuest = type === "BAPTISM" && subjectKind === "GUEST";
+  const isGuest = subjectKind === "GUEST";
 
   const loadChildren = useCallback(async () => {
     setLoadingChildren(true);
@@ -474,7 +475,6 @@ function CertificatesPageWr() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
-              {type === "BAPTISM" && (
                 <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
                   {(["MEMBER", "GUEST"] as const).map((k) => (
                     <button
@@ -486,17 +486,23 @@ function CertificatesPageWr() {
                       }`}
                     >
                       {k === "MEMBER" ? <UserCheck className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
-                      {k === "MEMBER" ? t("Member") : t("Guest (not a member)")}
+                      {k === "MEMBER" ? t("Church member") : t("Guest (not a member)")}
                     </button>
                   ))}
                 </div>
-              )}
+              <p className="-mt-3 text-xs text-muted-foreground">
+                {isGuest
+                  ? t("Not registered in the system - the details are typed in and the certificate is saved as a guest certificate.")
+                  : t("A registered member - the details come from the member's record (linked by member id).")}
+              </p>
 
               {isGuest ? (
-                <GuestBaptismForm
-                  fathers={fathers}
-                  onIssued={(record) => {
-                    setGeneratedCert({ type: "BAPTISM", data: record, photos: {}, childIds: {} });
+                <ManualCertificateForm
+                  key={type}
+                  types={[type]}
+                  priests={fathers}
+                  onIssued={({ record }) => {
+                    setGeneratedCert({ type, data: record, photos: {}, childIds: {} });
                     loadRecords();
                   }}
                 />

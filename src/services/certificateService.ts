@@ -110,6 +110,20 @@ export interface ManualCertificatePayload {
   citizenshipEn?: string;
   churchNameEn?: string;
   officiatingPriestNameEn?: string;
+  // WEDDING: the other spouse (the holder is the groom or bride by gender) + witnesses
+  spouseFullName?: string;
+  spouseFullNameEn?: string;
+  spouseNationality?: string;
+  spouseNationalityEn?: string;
+  witness1Name?: string;
+  witness1NameEn?: string;
+  witness2Name?: string;
+  witness2NameEn?: string;
+  witness3Name?: string;
+  witness3NameEn?: string;
+  // DEATH
+  burialPlace?: string;
+  burialPlaceEn?: string;
 }
 
 export interface OriginChurchOption {

@@ -2380,7 +2380,7 @@ const loadData = useCallback(async (search?: string, pageArg?: number) => {
                       </CardDescription>
                     </CardHeader>
                     <CardContent>
-                      <ScrollArea className="max-h-[300px]">
+                      <div>
                         <div className="space-y-4">
                           {selectedFather.spiritualInfo.map((info, idx) => (
                             <div key={idx} className="border rounded-lg p-4">
@@ -2409,15 +2409,16 @@ const loadData = useCallback(async (search?: string, pageArg?: number) => {
                                   <Label className="text-muted-foreground">{t("End Date")}</Label>
                                   <p className="font-semibold">{info.endDate ? formatDate(info.endDate) : "-"}</p>
                                 </div>
-                                <FatherChildrenPanel
-                                  fatherId={selectedFather.id}
-                                  numberOfChildren={info.numberOfChildren || 0}
-                                />
                               </div>
+                              {/* full width under the details, so the children table has room */}
+                              <FatherChildrenPanel
+                                fatherId={selectedFather.id}
+                                numberOfChildren={info.numberOfChildren || 0}
+                              />
                             </div>
                           ))}
                         </div>
-                      </ScrollArea>
+                      </div>
                     </CardContent>
                   </Card>
                 )}

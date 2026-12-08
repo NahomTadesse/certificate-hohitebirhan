@@ -244,8 +244,7 @@ export default function ChildrenManagement() {
   const [profileImageFile, setProfileImageFile] = useState<File | null>(null);
   const [profileImagePreview, setProfileImagePreview] = useState<string | null>(null);
   const [activeChildTab, setActiveChildTab] = useState("personal");
-  // Age group: set from the date of birth; chosen by hand only while no date of birth is entered.
-  const [ageGroupManual, setAgeGroupManual] = useState<"MINOR" | "ADULT">("MINOR");
+  // Age group: worked out from the date of birth only.
   const ageYears = useMemo(() => {
     if (!formState.dateOfBirth) return null;
     const dob = new Date(`${String(formState.dateOfBirth).slice(0, 10)}T00:00:00`);
@@ -255,7 +254,7 @@ export default function ChildrenManagement() {
     if (now.getMonth() < dob.getMonth() || (now.getMonth() === dob.getMonth() && now.getDate() < dob.getDate())) age--;
     return age;
   }, [formState.dateOfBirth]);
-  const isAdult = ageYears !== null ? ageYears >= ADULT_AGE : ageGroupManual === "ADULT";
+  const isAdult = ageYears !== null && ageYears >= ADULT_AGE;
 
   const [changeFatherState, setChangeFatherState] = useState({
     newFatherId: "",
@@ -1209,37 +1208,25 @@ export default function ChildrenManagement() {
               </TabsContent>
 
               <TabsContent value="family" className="space-y-4 py-4">
-                <div className="space-y-2">
-                  <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
-                    {(["MINOR", "ADULT"] as const).map((g) => {
-                      const active = (g === "ADULT") === isAdult;
-                      return (
-                        <button
-                          key={g}
-                          type="button"
-                          disabled={ageYears !== null}
-                          onClick={() => setAgeGroupManual(g)}
-                          className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
-                            active ? "bg-background shadow-sm text-foreground" : "text-muted-foreground"
-                          } ${ageYears !== null ? "cursor-default" : "hover:text-foreground"}`}
-                        >
-                          {g === "MINOR" ? t("Under 18") : t("18 and over")}
-                          {active && ageYears !== null && ` · ${t("age")} ${ageYears}`}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <p
-                    className={`rounded-md px-3 py-2 text-xs ${
-                      isAdult ? "bg-emerald-50 text-emerald-800" : "text-muted-foreground"
+                {ageYears !== null ? (
+                  <div
+                    className={`flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-sm ${
+                      isAdult ? "border-amber-200 bg-amber-50 text-amber-900" : "border-emerald-200 bg-emerald-50 text-emerald-900"
                     }`}
                   >
-                    {ageYears !== null
-                      ? t("Age group was set from the date of birth.")
-                      : t("No date of birth yet - choose the age group.")}{" "}
-                    {isAdult && t("A phone number is required for 18+.")}
+                    <span>
+                      <span className="font-semibold">
+                        {t("age")} {ageYears} · {isAdult ? t("18 and over") : t("Under 18")}
+                      </span>{" "}
+                      <span className="opacity-80">({t("from the date of birth")})</span>
+                    </span>
+                    {isAdult && <span className="text-xs font-medium">{t("Phone number required")}</span>}
+                  </div>
+                ) : (
+                  <p className="rounded-lg border border-dashed px-3 py-2 text-xs text-muted-foreground">
+                    {t("Enter the date of birth on Personal Info - the age group is worked out from it. A phone number is required for 18 and over.")}
                   </p>
-                </div>
+                )}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
                     <Label>{t("Email")}</Label>
