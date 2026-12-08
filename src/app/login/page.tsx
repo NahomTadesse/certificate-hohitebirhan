@@ -126,7 +126,15 @@ const Login = () => {
         Cookies.set("user_accountType", userData.accountType, { expires: 7, secure: true, sameSite: "strict" });
       }
       
-      router.push("/dashboard");
+      // go back to the page that asked for sign-in (same-site paths only, never another site)
+      const next = new URLSearchParams(window.location.search).get("next") || "";
+      const target = next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
+      // first sign-in / admin reset / missing email or phone: finish account setup first
+      if (userData?.passwordChangeRequired || userData?.profileCompletionRequired) {
+        router.push(`/account-setup?next=${encodeURIComponent(target)}`);
+      } else {
+        router.push(target);
+      }
     } else {
       setError(result.error || "Login failed");
     }

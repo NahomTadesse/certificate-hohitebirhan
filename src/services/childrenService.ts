@@ -23,6 +23,10 @@ export interface Child {
   nationality?: string;
   christianName?: string;
   motherName?: string;
+  christianNameEn?: string;
+  motherNameEn?: string;
+  placeOfBirthEn?: string;
+  nationalityEn?: string;
   email?: string;
   phoneNumber: string;
   dateOfBirth: string;
@@ -64,6 +68,10 @@ export interface CreateChildPayload {
   fatherId: string;
   placeOfBirth?: string;
   nationality?: string;
+  christianNameEn?: string;
+  motherNameEn?: string;
+  placeOfBirthEn?: string;
+  nationalityEn?: string;
   existingFamilyMemberId?: string;
   registerAsFamilyHead?: boolean;
   familyMembers?: FamilyMemberInput[];

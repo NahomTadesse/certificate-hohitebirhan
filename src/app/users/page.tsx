@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { toast } from "sonner";
-import { Users, Search, RefreshCw, AlertCircle, CheckCircle, XCircle, Edit, Plus, Power } from "lucide-react";
+import { Users, Search, RefreshCw, AlertCircle, CheckCircle, XCircle, Edit, Plus, Power, KeyRound, Loader2 } from "lucide-react";
 import PhoneInput from "@/components/PhoneInput";
 import { getPhoneValidationError } from "@/utils/phone";
 
@@ -35,6 +35,7 @@ import {
   updateUser,
   createUser,
   setUserStatus,
+  resetUserPassword,
   AdminUser,
   UserRole,
   UserStatus,
@@ -204,6 +205,15 @@ export default function UsersManagement() {
             <Button
               size="sm"
               variant="ghost"
+              disabled={!uuid || resettingUuid === uuid}
+              title={t("Reset password")}
+              onClick={() => handleResetPassword(row.original)}
+            >
+              {resettingUuid === uuid ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
               disabled={!uuid || togglingUuid === uuid}
               title={isActive ? t("Disable user") : t("Enable user")}
               onClick={() => handleToggleStatus(row.original)}
@@ -215,6 +225,24 @@ export default function UsersManagement() {
       },
     },
   ];
+
+  const [resettingUuid, setResettingUuid] = useState<string | null>(null);
+  const handleResetPassword = async (user: AdminUser) => {
+    if (!user.uuid) return;
+    const who = [user.firstname, user.lastname].filter(Boolean).join(" ") || user.email || user.userName;
+    if (!window.confirm(t("Reset the password of {{who}}? A new temporary password will be sent by email and SMS, and they will be signed out.", { who }))) return;
+    setResettingUuid(user.uuid);
+    try {
+      const res: any = await resetUserPassword(user.uuid);
+      toast.success(res?.message || t("Password reset."), { duration: 8000 });
+    } catch (err: any) {
+      let msg = err.message;
+      try { msg = JSON.parse(err.message)?.message || msg; } catch { /* plain text */ }
+      toast.error(msg || t("Could not reset the password"));
+    } finally {
+      setResettingUuid(null);
+    }
+  };
 
   const handleToggleStatus = async (user: AdminUser) => {
     if (!user.uuid) return;
@@ -282,12 +310,23 @@ export default function UsersManagement() {
         });
         toast.success("User updated successfully!");
       } else {
-        if (!formState.userName || !formState.password) {
-          toast.error("Username and password are required");
+        if (!formState.userName) {
+          toast.error(t("Username is required"));
           setIsSubmitting(false);
           return;
         }
-        await createUser({
+        // email + phone are how the user gets (and later recovers) their password
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(formState.email.trim())) {
+          toast.error(t("A valid email is required"));
+          setIsSubmitting(false);
+          return;
+        }
+        if (!formState.phoneNumber) {
+          toast.error(t("Phone number is required"));
+          setIsSubmitting(false);
+          return;
+        }
+        const res: any = await createUser({
           firstName: formState.firstName,
           middleName: formState.middleName,
           lastName: formState.lastName,
@@ -296,9 +335,9 @@ export default function UsersManagement() {
           userName: formState.userName,
           role: formState.role,
           status: formState.status,
-          password: formState.password,
         });
-        toast.success("User created successfully!");
+        if (res && typeof res.code === "number" && res.code >= 400) throw new Error(res.message || "Could not create the user");
+        toast.success(res?.message || t("User created. A temporary password was sent by email and SMS."), { duration: 8000 });
       }
       await loadUsers();
       setIsDialogOpen(false);
@@ -411,7 +450,7 @@ export default function UsersManagement() {
                     />
                   </div>
                   <div>
-                    <Label>{t("Email")}</Label>
+                    <Label>{t("Email")} *</Label>
                     <Input
                       type="email"
                       value={formState.email}
@@ -426,14 +465,9 @@ export default function UsersManagement() {
                 onChange={(v) => setFormState({ ...formState, phoneNumber: v })}
               />
               {!selectedUser && (
-                <div>
-                  <Label>{t("Password")} *</Label>
-                  <Input
-                    type="password"
-                    value={formState.password}
-                    onChange={(e) => setFormState({ ...formState, password: e.target.value })}
-                  />
-                </div>
+                <p className="rounded-md border bg-muted/40 p-3 text-xs text-muted-foreground">
+                  {t("A temporary password is sent to the user by email and SMS. They must choose their own password the first time they sign in.")}
+                </p>
               )}
               <div>
                 <Label>{t("Role")}</Label>

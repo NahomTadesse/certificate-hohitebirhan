@@ -14,6 +14,7 @@ export interface UpdateProfilePayload {
   middleName?: string;
   lastName?: string;
   phoneNumber?: string;
+  email?: string;
   language?: string; // UpdateProfileDTO.language
 }
 
@@ -30,9 +31,11 @@ export const fetchUserProfile = async (accessToken: string): Promise<UserProfile
   );
 };
 
-// PUT /api/v1/auth/{userId}
-export const updateUserProfile = async (userId: string, payload: UpdateProfilePayload): Promise<any> => {
-  return await authenticatedFetch<any>(`/api/v1/auth/${userId}`, {
+// PUT /api/v1/auth/Update/profile - the signed-in user's own profile
+// (PUT /api/v1/auth/{userId} is for admins changing other users)
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export const updateUserProfile = async (_userId: string, payload: UpdateProfilePayload): Promise<any> => {
+  return await authenticatedFetch<any>("/api/v1/auth/Update/profile", {
     method: "PUT",
     body: JSON.stringify(payload),
   });

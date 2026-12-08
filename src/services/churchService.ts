@@ -20,6 +20,7 @@ export interface Address {
 export interface Church {
   id: string;
   name: string;
+  nameEn?: string | null;
   diocese: string;
   address: Address;
   isActive?: boolean;
@@ -47,12 +48,14 @@ export interface ChurchDetailResponse {
 
 export interface CreateChurchPayload {
   name: string;
+  nameEn?: string;
   diocese: string;
   address: Address;
 }
 
 export interface UpdateChurchPayload {
   name?: string;
+  nameEn?: string;
   diocese?: string;
   address?: Address;
 }
@@ -95,10 +98,11 @@ export const deactivateChurch = async (id: string): Promise<void> => {
 };
 
 // GET: Fetch all churches for dropdown (simplified)
-export const fetchChurchesForDropdown = async (): Promise<{ id: string; name: string }[]> => {
+export const fetchChurchesForDropdown = async (): Promise<{ id: string; name: string; nameEn?: string | null }[]> => {
   const response = await authenticatedFetch<ChurchPageResponse>("/api/church?page=0&per_page=1000");
   return (response.data || []).map(church => ({
     id: church.id,
-    name: church.name
+    name: church.name,
+    nameEn: church.nameEn ?? null,
   }));
 };

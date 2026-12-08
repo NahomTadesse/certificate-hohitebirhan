@@ -63,7 +63,7 @@ import {
   DeathRecord,
   DeathRecordRequestDTO,
 } from "@/services/deathRecordService";
-import { fetchChildrenForDropdown, ChildDropdownOption } from "@/services/childrenService";
+import { fetchChildrenForDropdown, fetchChildById, ChildDropdownOption } from "@/services/childrenService";
 import PhotoAvatar from "@/components/PhotoAvatar";
 import { resolveImageUrl } from "@/utils/imageUrl";
 import { fetchChurchesForDropdown } from "@/services/churchService";
@@ -128,7 +128,7 @@ function CertificatesPageWr() {
   } | null>(null);
 
   // --- Churches dropdown (shared by the generate form and the records browser) ---
-  const [churches, setChurches] = useState<{ id: string; name: string }[]>([]);
+  const [churches, setChurches] = useState<{ id: string; name: string; nameEn?: string | null }[]>([]);
   useEffect(() => {
     (async () => {
       try {
@@ -163,7 +163,72 @@ function CertificatesPageWr() {
   // A registered member of the church (has an id), or a guest who is not in the system.
   // Guest certificates use the same form as Manual Certificate and are saved as holderType = GUEST.
   const [subjectKind, setSubjectKind] = useState<"MEMBER" | "GUEST">("MEMBER");
+  // Printed details for a member certificate - Amharic and English, prefilled from the member's record
+  // and editable here, so every line of the certificate (both languages) can be filled before generating.
+  const [printed, setPrintedState] = useState<Record<string, string>>({});
+  const setP = (k: string, v: string) => setPrintedState((p) => ({ ...p, [k]: v }));
+  const [loadingPrinted, setLoadingPrinted] = useState(false);
   const isGuest = subjectKind === "GUEST";
+
+  // Prefill the printed details from the selected member(s)
+  useEffect(() => {
+    let cancelled = false;
+    const ids = type === "WEDDING" ? [childId, brideChildId] : [childId];
+    if (!ids.some(Boolean)) {
+      setPrintedState((p) => ({ churchEn: p.churchEn || "", officiantEn: p.officiantEn || "" }));
+      return;
+    }
+    setLoadingPrinted(true);
+    Promise.all(ids.map((id) => (id ? fetchChildById(id).catch(() => null) : Promise.resolve(null))))
+      .then(([a, b]: any[]) => {
+        if (cancelled) return;
+        const v = (x?: string | null) => (x || "").trim();
+        // keep the church / priest English names typed in the event section
+        const setPrinted = (next: Record<string, string>) =>
+          setPrintedState((p) => ({ churchEn: p.churchEn || "", officiantEn: p.officiantEn || "", ...next }));
+        if (type === "BAPTISM") {
+          setPrinted({
+            christianName: v(a?.christianName),
+            christianNameEn: v(a?.christianNameEn),
+            motherName: v(a?.motherName),
+            motherNameEn: v(a?.motherNameEn),
+            godParentName: "",
+            godParentNameEn: "",
+            placeOfBirth: v(a?.placeOfBirth),
+            placeOfBirthEn: v(a?.placeOfBirthEn),
+            nationality: v(a?.nationality),
+            nationalityEn: v(a?.nationalityEn),
+            citizenship: "",
+            citizenshipEn: "",
+          });
+        } else if (type === "WEDDING") {
+          setPrinted({
+            groomNationality: v(a?.nationality),
+            groomNationalityEn: v(a?.nationalityEn),
+            brideNationality: v(b?.nationality),
+            brideNationalityEn: v(b?.nationalityEn),
+            witness1Name: "",
+            witness1NameEn: "",
+            witness2Name: "",
+            witness2NameEn: "",
+            witness3Name: "",
+            witness3NameEn: "",
+          });
+        } else {
+          setPrinted({ burialPlaceEn: "" });
+        }
+      })
+      .finally(() => !cancelled && setLoadingPrinted(false));
+    return () => {
+      cancelled = true;
+    };
+  }, [type, childId, brideChildId]);
+
+  // English church name follows the chosen church (from the church record), still editable
+  useEffect(() => {
+    const en = churches.find((c) => c.name === church)?.nameEn || "";
+    setPrintedState((p) => ({ ...p, churchEn: en }));
+  }, [church, churches]);
 
   const loadChildren = useCallback(async () => {
     setLoadingChildren(true);
@@ -224,6 +289,7 @@ function CertificatesPageWr() {
     setChurch("");
     setOfficiantId("");
     setBurialPlace("");
+    setPrintedState({});
   };
 
   const personCard = (id: string) => {
@@ -259,6 +325,8 @@ function CertificatesPageWr() {
 
     setIsSubmitting(true);
     try {
+      // blank → undefined, so the backend falls back to the member / church / priest records
+      const pv = (k: string) => (printed[k] || "").trim() || undefined;
       const childName = nameOf(childId);
       const officiantName = fathers.find((f) => f.id === officiantId)?.fullName || "";
       let issued: any = null;
@@ -270,6 +338,20 @@ function CertificatesPageWr() {
           church,
           baptizingPriestId: officiantId || undefined,
           baptizingPriestName: officiantName,
+          christianName: pv("christianName"),
+          christianNameEn: pv("christianNameEn"),
+          motherName: pv("motherName"),
+          motherNameEn: pv("motherNameEn"),
+          godParentName: pv("godParentName"),
+          godParentNameEn: pv("godParentNameEn"),
+          placeOfBirth: pv("placeOfBirth"),
+          placeOfBirthEn: pv("placeOfBirthEn"),
+          nationality: pv("nationality"),
+          nationalityEn: pv("nationalityEn"),
+          citizenship: pv("citizenship"),
+          citizenshipEn: pv("citizenshipEn"),
+          churchEn: pv("churchEn"),
+          baptizingPriestNameEn: pv("officiantEn"),
         };
         const res = await issueBaptismCertificate(childId, payload);
         issued = res?.data;
@@ -288,6 +370,18 @@ function CertificatesPageWr() {
           officiatingPriestId: officiantId || undefined,
           officiatingPriestName: officiantName,
           dateOfMarriage: dateOfEvent,
+          groomNationality: pv("groomNationality"),
+          groomNationalityEn: pv("groomNationalityEn"),
+          brideNationality: pv("brideNationality"),
+          brideNationalityEn: pv("brideNationalityEn"),
+          witness1Name: pv("witness1Name"),
+          witness1NameEn: pv("witness1NameEn"),
+          witness2Name: pv("witness2Name"),
+          witness2NameEn: pv("witness2NameEn"),
+          witness3Name: pv("witness3Name"),
+          witness3NameEn: pv("witness3NameEn"),
+          churchEn: pv("churchEn"),
+          officiatingPriestNameEn: pv("officiantEn"),
         };
         const res = await issueWeddingCertificate(payload);
         issued = res?.data;
@@ -298,6 +392,8 @@ function CertificatesPageWr() {
           dateOfDeath: dateOfEvent,
           burialPlace,
           officiant: officiantName,
+          burialPlaceEn: pv("burialPlaceEn"),
+          officiantEn: pv("officiantEn"),
         };
         const res = await recordDeath(payload);
         issued = res?.data;
@@ -602,11 +698,26 @@ function CertificatesPageWr() {
                           placeholder={t("Select a church")}
                           searchPlaceholder={t("Search churches...")}
                         />
+                        <Input
+                          value={printed.churchEn || ""}
+                          onChange={(e) => setP("churchEn", e.target.value)}
+                          placeholder={t("Church name (English)")}
+                          aria-label={t("Church name (English)")}
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          {t("Leave the church empty to use the member's own church. The English name comes from the church record when it has one.")}
+                        </p>
                       </div>
                     ) : (
-                      <div className="space-y-1.5">
-                        <Label>{t("Burial Place")}</Label>
-                        <Input value={burialPlace} onChange={(e) => setBurialPlace(e.target.value)} />
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div className="space-y-1.5">
+                          <Label>{t("Burial Place")}</Label>
+                          <Input value={burialPlace} onChange={(e) => setBurialPlace(e.target.value)} />
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label>{t("Burial Place (English)")}</Label>
+                          <Input value={printed.burialPlaceEn || ""} onChange={(e) => setP("burialPlaceEn", e.target.value)} />
+                        </div>
                       </div>
                     )}
                   </FormSection>
@@ -622,7 +733,71 @@ function CertificatesPageWr() {
                       placeholder={t("Select a priest")}
                       searchPlaceholder={t("Search priests...")}
                     />
+                    <div className="space-y-1.5">
+                      <Label>{t("Priest Name (English)")}</Label>
+                      <Input
+                        value={printed.officiantEn || ""}
+                        onChange={(e) => setP("officiantEn", e.target.value)}
+                        placeholder={t("Leave empty to use the English name on the priest's record")}
+                      />
+                    </div>
                   </FormSection>
+
+                  {type !== "DEATH" && (
+                    <FormSection
+                      step={4}
+                      title={t("Printed details")}
+                      description={t("Amharic and English, as they will be printed. Filled from the member's record - correct or complete anything missing.")}
+                    >
+                      {!childId ? (
+                        <p className="text-sm text-muted-foreground">{t("Select the member first.")}</p>
+                      ) : loadingPrinted ? (
+                        <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                          <Loader2 className="h-4 w-4 animate-spin" /> {t("Loading...")}
+                        </p>
+                      ) : (
+                        <div className="space-y-3">
+                          {(type === "BAPTISM"
+                            ? [
+                                ["christianName", "Christian Name"],
+                                ["motherName", "Mother's Name"],
+                                ["godParentName", "God Parent's Name"],
+                                ["placeOfBirth", "Place of Birth"],
+                                ["nationality", "Nationality"],
+                                ["citizenship", "Citizenship"],
+                              ]
+                            : [
+                                ["groomNationality", "Groom's Nationality"],
+                                ["brideNationality", "Bride's Nationality"],
+                                ["witness1Name", "Witness 1"],
+                                ["witness2Name", "Witness 2"],
+                                ["witness3Name", "Witness 3"],
+                              ]
+                          ).map(([key, label]) => (
+                            <div key={key} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                              <div className="space-y-1.5">
+                                <Label>{t(label)}</Label>
+                                <Input value={printed[key] || ""} onChange={(e) => setP(key, e.target.value)} />
+                              </div>
+                              <div className="space-y-1.5">
+                                <Label>{t(`${label} (English)`)}</Label>
+                                <Input
+                                  value={printed[`${key}En`] || ""}
+                                  onChange={(e) => setP(`${key}En`, e.target.value)}
+                                  className={printed[key] && !printed[`${key}En`] ? "border-amber-400" : ""}
+                                />
+                              </div>
+                            </div>
+                          ))}
+                          {Object.keys(printed).some((k) => !k.endsWith("En") && printed[k] && !printed[`${k}En`]) && (
+                            <p className="text-xs text-amber-700">
+                              {t("Fields outlined in amber have an Amharic value but no English one - that line will be empty on the English side.")}
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </FormSection>
+                  )}
 
                   <div className="flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end">
                     <Button type="button" variant="outline" onClick={resetForm} disabled={isSubmitting}>

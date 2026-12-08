@@ -129,6 +129,7 @@ export interface ManualCertificatePayload {
 export interface OriginChurchOption {
   id: string;
   name: string;
+  nameEn?: string | null;
   diocese?: string;
   address?: string | null;
   country?: string | null;
