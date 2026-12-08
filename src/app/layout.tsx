@@ -13,26 +13,28 @@ import { BRAND_URLS, getBranding } from "@/config/branding";
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const b = getBranding();
+  const b = await getBranding();
+  const v = `?v=${encodeURIComponent(b.version)}`;
   return {
     title: { default: b.name, template: `%s | ${b.shortName}` },
     description: b.description,
     applicationName: b.name,
     icons: {
-      icon: BRAND_URLS.favicon,
-      shortcut: BRAND_URLS.favicon,
-      apple: BRAND_URLS["apple-icon"],
+      icon: BRAND_URLS.favicon + v,
+      shortcut: BRAND_URLS.favicon + v,
+      apple: BRAND_URLS["apple-icon"] + v,
     },
   };
 }
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const branding = await getBranding();
   return (
     <html lang="en">
       <head />
       <body>
         <RouteProvider>
-        <BrandingProvider value={getBranding()}>
+        <BrandingProvider value={branding}>
         <AppProvider>
           <HydrationClient />
           {children}

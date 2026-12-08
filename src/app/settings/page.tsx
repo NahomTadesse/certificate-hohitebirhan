@@ -15,6 +15,7 @@ import { changePassword, fetchMyProfile, updateMyProfile } from "@/services/prof
 import { getCurrentUser } from "@/services/authService";
 import { changeLanguage } from "@/services/i18next";
 import { EMAIL_PATTERN, PHONE_PATTERN, apiErrorMessage, passwordRules } from "@/utils/passwordRules";
+import BrandingSettingsCard from "@/components/BrandingSettingsCard";
 
 const LANGUAGES = [
   { code: "en", label: "English" },
@@ -23,6 +24,13 @@ const LANGUAGES = [
 
 export default function SettingsPage() {
   const { t, i18n } = useTranslation();
+
+  // Branding can only be changed by admins (the backend enforces this too)
+  const [isAdmin, setIsAdmin] = useState(false);
+  useEffect(() => {
+    const role = Cookies.get("user_role") || getCurrentUser()?.role || "";
+    setIsAdmin(role === "ADMIN" || role === "Super_Administrator");
+  }, []);
 
   // ── language ──
   const [lang, setLang] = useState("en");
@@ -116,6 +124,8 @@ export default function SettingsPage() {
           <h1 className="text-2xl font-bold tracking-tight">{t("Settings")}</h1>
           <p className="text-sm text-muted-foreground">{t("Language, password and account recovery.")}</p>
         </div>
+
+        {isAdmin && <BrandingSettingsCard />}
 
         {/* Language */}
         <Card>
