@@ -46,6 +46,15 @@ export const manualToCertificateRecord = (c: any, type: CertKind): any => {
         properName: c.firstNameEn,
         familyName: join(c.middleNameEn, c.lastNameEn),
         fatherName: c.fatherNameEn,
+        christianName: c.christianNameEn,
+        motherName: c.motherNameEn,
+        godParentName: type === "BAPTISM" ? c.godParentNameEn : undefined,
+        country: c.countryEn,
+        placeOfBirth: c.placeOfBirthEn,
+        nationality: c.nationalityEn,
+        citizenship: c.citizenshipEn,
+        church: c.churchNameEn,
+        baptizingPriestName: c.officiatingPriestNameEn,
       }),
     });
   }
@@ -65,6 +74,11 @@ export const manualToCertificateRecord = (c: any, type: CertKind): any => {
       __en: clean({
         groomFullName: isMale ? nameEn : undefined,
         brideFullName: !isMale ? nameEn : undefined,
+        groomNationality: isMale ? c.nationalityEn : undefined,
+        brideNationality: !isMale ? c.nationalityEn : undefined,
+        officiatingPriestName: c.officiatingPriestNameEn,
+        church: c.churchNameEn,
+        country: c.countryEn,
       }),
     });
   }

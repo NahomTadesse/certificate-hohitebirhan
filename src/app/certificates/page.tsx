@@ -162,9 +162,8 @@ function CertificatesPageWr() {
       let issued: any = null;
 
       if (type === "BAPTISM") {
+        // Names, mother, place of birth etc. (Amharic + English) are filled by the backend from the child record.
         const payload: BaptismCertificateRequestDTO = {
-          properName: childName.split(" ")[0],
-          familyName: childName.split(" ").slice(-1)[0],
           dateOfBaptism: dateOfEvent,
           church,
           baptizingPriestId: officiantId || undefined,
