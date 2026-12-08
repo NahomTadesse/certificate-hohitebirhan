@@ -27,9 +27,19 @@ export default function SettingsPage() {
 
   // Branding can only be changed by admins (the backend enforces this too)
   const [isAdmin, setIsAdmin] = useState(false);
+  const adminRole = (role?: string | null) => {
+    const r = (role || "").toUpperCase();
+    return r === "ADMIN" || r === "SUPER_ADMINISTRATOR" || r === "SUPER_ADMIN";
+  };
   useEffect(() => {
-    const role = Cookies.get("user_role") || getCurrentUser()?.role || "";
-    setIsAdmin(role === "ADMIN" || role === "Super_Administrator");
+    // the role saved at sign-in (any of the places the login page stores it)
+    let saved = Cookies.get("user_role") || getCurrentUser()?.role || "";
+    try {
+      saved = saved || JSON.parse(Cookies.get("user_login") || "{}")?.role || "";
+    } catch {
+      /* ignore */
+    }
+    if (adminRole(saved)) setIsAdmin(true);
   }, []);
 
   // ── language ──
@@ -53,6 +63,7 @@ export default function SettingsPage() {
     fetchMyProfile()
       .then((res: any) => {
         const d = res?.data ?? res ?? {};
+        if (adminRole(d.role)) setIsAdmin(true);
         setNames({ firstName: d.firstName || d.firstname || "", lastName: d.lastName || d.lastname || "" });
         const c = { email: d.email || "", phoneNumber: d.phoneNumber || "" };
         setContacts(c);
