@@ -18,6 +18,7 @@ import Cookies from "js-cookie";
 import { useEffect, useState } from "react";
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'; 
 import { useTranslation } from "react-i18next";
+import { useBranding } from "@/components/BrandingProvider";
 
 export default function Header() {
   const router = useRouter();
@@ -25,6 +26,7 @@ export default function Header() {
   const [role, setRole] = useState<string>("");
   const [mounted, setMounted] = useState(false);
   const { t } = useTranslation(); 
+  const brand = useBranding();
 
   useEffect(() => {
     setMounted(true);
@@ -93,11 +95,10 @@ export default function Header() {
   return (
     <header className="fixed top-0 left-0 right-0 z-50 h-16 bg-white dark:bg-gray-950 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between px-6 shadow-sm">
       {/* Left side: Logo & Brand */}
-      <div className="flex items-center gap-4">
-       
-        <h1 className="text-md font-bold hidden sm:block text-primary">
-          {t("Certeficate-dashboard")}
-        </h1>
+      <div className="flex items-center gap-3">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={brand.logoUrl} alt="" className="h-9 w-9 rounded-full object-contain" />
+        <h1 className="text-md font-bold hidden sm:block text-primary">{brand.name}</h1>
       </div>
 
       {/* Right side: Notifications & User Menu */}

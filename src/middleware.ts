@@ -41,7 +41,7 @@ export function middleware(req: NextRequest) {
   return NextResponse.redirect(login);
 }
 
-// Run on pages only: not on the API proxy, Next.js assets or files with an extension.
+// Run on pages only: not on the API proxy, brand images, Next.js assets or files with an extension.
 export const config = {
-  matcher: ["/((?!api|_next/static|_next/image|.*\\..*).*)"],
+  matcher: ["/((?!api|brand|_next/static|_next/image|.*\\..*).*)"],
 };

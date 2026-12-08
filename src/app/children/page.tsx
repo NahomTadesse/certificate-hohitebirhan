@@ -1527,7 +1527,7 @@ export default function ChildrenManagement() {
                         </p>
                       </div>
                       <img
-                        src="/church-logo.png"
+                        src="/brand/logo"
                         alt="Church logo"
                         className="h-14 w-14 rounded-full object-cover border-2 border-white shrink-0"
                       />

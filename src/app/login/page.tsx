@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import Link from "next/link";
 import { useTranslation } from "react-i18next";
+import { useBranding } from "@/components/BrandingProvider";
 
 const Login = () => {
   const [principal, setPrincipal] = useState(""); // Can be email or phone number
@@ -21,6 +22,7 @@ const Login = () => {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const { t } = useTranslation(); 
+  const brand = useBranding();
   const router = useRouter();
 
   // --- Forgot password flow: request temporary password -> verify it -> set a new password ---
@@ -149,11 +151,10 @@ const Login = () => {
         <div className="text-center mb-8">
           <div className="inline-block relative mb-4">
             <div className="absolute inset-0 rounded-full bg-primary/10 blur-xl"></div>
-          
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={brand.logoUrl} alt="" className="relative h-20 w-20 rounded-full object-contain" />
           </div>
-          <h1 className="text-2xl font-bold text-primary">
-            Certificate-dashboard System
-          </h1>
+          <h1 className="text-2xl font-bold text-primary">{brand.name}</h1>
           <p className="text-sm text-gray-500 mt-1">
             {t("Log in to manage your operations")}
           </p>
@@ -323,7 +324,7 @@ const Login = () => {
 
         {/* Footer */}
         <p className="mt-8 text-xs text-center text-gray-400 font-medium">
-          © {new Date().getFullYear()} {t("Certificate-dashboard System. Powered by Certeficate-dashboard.")}
+          © {new Date().getFullYear()} {brand.name}
         </p>
       </div>
     </div>
