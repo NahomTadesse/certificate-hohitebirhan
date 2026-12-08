@@ -1064,7 +1064,7 @@ export default function ChildrenManagement() {
                         setFormState({ ...formState, dateOfBirth: iso });
                         if (formErrors.dateOfBirth) setFormErrors({ ...formErrors, dateOfBirth: "" });
                       }}
-                      className={formErrors.dateOfBirth ? "[&_input]:border-destructive [&_button]:border-destructive" : ""}
+                      invalid={!!formErrors.dateOfBirth}
                     />
                     <p className="text-xs text-muted-foreground">
                       {t("Picking a day in either calendar fills the other. Pagume (the 13th month, 5 or 6 days) is included.")}

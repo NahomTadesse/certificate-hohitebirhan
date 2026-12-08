@@ -15,11 +15,18 @@ import {
   ShieldCheck,
   Eye,
   PenLine,
+  CheckCircle2,
+  Circle,
+  ClipboardCheck,
+  Info,
+  Loader2,
+  RotateCcw,
+  UserCheck,
+  UserPlus,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import DateInput from "@/components/DateInput";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -34,6 +41,9 @@ import {
 import DashboardLayout from "../dashboard/layout";
 import ManualCertificateDialog from "@/components/ManualCertificateDialog";
 import GuestBaptismForm from "@/components/GuestBaptismForm";
+import FormSection from "@/components/FormSection";
+import { formatDate } from "@/utils/ethiopianDate";
+import DualDateInput, { formatEthiopian } from "@/components/DualDateInput";
 import {
   issueBaptismCertificate,
   verifyBaptismCertificate,
@@ -71,10 +81,34 @@ const CERT_COLOR_DARK = "#6bb1f7";
 // Only types that have a real issuing endpoint in the API are offered.
 type CertificateType = "BAPTISM" | "WEDDING" | "DEATH";
 
-const certificateOptions: { value: CertificateType; label: string; icon: any; color: string }[] = [
-  { value: "BAPTISM", label: "Baptism Certificate", icon: Droplets, color: "text-teal-700 bg-teal-100" },
-  { value: "WEDDING", label: "Wedding Certificate", icon: HeartHandshake, color: "text-teal-700 bg-teal-100" },
-  { value: "DEATH", label: "Death Certificate", icon: Cross, color: "text-cyan-800 bg-cyan-100" },
+const certificateOptions: {
+  value: CertificateType;
+  label: string;
+  description: string;
+  icon: typeof Droplets;
+  color: string;
+}[] = [
+  {
+    value: "BAPTISM",
+    label: "Baptism Certificate",
+    description: "For a member or a guest baptized in the church",
+    icon: Droplets,
+    color: "text-teal-700 bg-teal-100",
+  },
+  {
+    value: "WEDDING",
+    label: "Wedding Certificate",
+    description: "For a couple married in the church",
+    icon: HeartHandshake,
+    color: "text-rose-700 bg-rose-100",
+  },
+  {
+    value: "DEATH",
+    label: "Death Certificate",
+    description: "Record of a member's passing and burial",
+    icon: Cross,
+    color: "text-slate-700 bg-slate-100",
+  },
 ];
 
 function CertificatesPageWr() {
@@ -148,6 +182,69 @@ function CertificatesPageWr() {
 
   const nameOf = (id: string) => children.find((c) => c.id === id)?.fullName || "Unknown";
   const photoOf = (id?: string) => (id ? resolveImageUrl(children.find((c) => c.id === id)?.profileImageUrl) : null);
+
+  // ── certificate creation: derived values for the form + live summary ──
+  const selectedOption = certificateOptions.find((o) => o.value === type) || certificateOptions[0];
+  const selectedPerson = children.find((c) => c.id === childId);
+  const eventLabel =
+    type === "BAPTISM" ? t("Date of Baptism") : type === "WEDDING" ? t("Date of Marriage") : t("Date of Death");
+  const officiantLabel =
+    type === "BAPTISM" ? t("Baptizing Priest") : type === "WEDDING" ? t("Officiating Priest") : t("Officiant");
+  const displayName = (id: string) => {
+    const c = children.find((x) => x.id === id);
+    return c ? [c.namePrefixLabel, c.fullName].filter(Boolean).join(" ") : "";
+  };
+  const bothCalendars = (iso: string) => `${formatDate(iso, "en")} G.C. · ${formatEthiopian(iso)} ዓ.ም.`;
+
+  // 40 days for a boy, 80 for a girl (same rule as the backend)
+  const baptismDateError = (() => {
+    if (type !== "BAPTISM" || !dateOfEvent || !selectedPerson?.dateOfBirth) return "";
+    const days = Math.round(
+      (Date.parse(`${dateOfEvent}T00:00:00Z`) - Date.parse(`${String(selectedPerson.dateOfBirth).slice(0, 10)}T00:00:00Z`)) /
+        86400000
+    );
+    if (days < 0) return t("Date of baptism cannot be before date of birth.");
+    const min = selectedPerson.gender === "FEMALE" ? 80 : 40;
+    return days < min ? t("Baptism must be at least {{min}} days after birth ({{days}} given).", { min, days }) : "";
+  })();
+
+  const checklist = [
+    { label: type === "WEDDING" ? t("Groom selected") : t("Member selected"), ok: !!childId },
+    ...(type === "WEDDING" ? [{ label: t("Bride selected"), ok: !!brideChildId && brideChildId !== childId }] : []),
+    { label: t("Event date entered"), ok: !!dateOfEvent },
+    ...(type === "BAPTISM" ? [{ label: t("Baptism date rule (40 / 80 days)"), ok: !!dateOfEvent && !baptismDateError }] : []),
+  ];
+  const memberReady = checklist.every((c) => c.ok);
+
+  const resetForm = () => {
+    setChildId("");
+    setBrideChildId("");
+    setDateOfEvent("");
+    setChurch("");
+    setOfficiantId("");
+    setBurialPlace("");
+  };
+
+  const personCard = (id: string) => {
+    const c = children.find((x) => x.id === id);
+    if (!c) return null;
+    return (
+      <div className="mt-2 flex items-center gap-3 rounded-lg border bg-muted/40 p-3">
+        <PhotoAvatar src={photoOf(id)} alt={c.fullName} size="h-12 w-12" />
+        <div className="min-w-0 flex-1 text-sm">
+          <div className="truncate font-medium">{displayName(id)}</div>
+          <div className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
+            {c.sebekaMemberId && <span>{c.sebekaMemberId}</span>}
+            {c.gender && <span>{c.gender === "FEMALE" ? t("Female") : t("Male")}</span>}
+            {c.dateOfBirth && <span>{bothCalendars(String(c.dateOfBirth).slice(0, 10))}</span>}
+          </div>
+          <div className="text-xs text-muted-foreground">
+            {photoOf(id) ? t("This photo will appear on the certificate") : t("No photo on file")}
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   const handleGenerate = async () => {
     if (!childId) {
@@ -341,211 +438,305 @@ function CertificatesPageWr() {
             const Icon = opt.icon;
             const selected = type === opt.value;
             return (
-              <Card
+              <button
                 key={opt.value}
+                type="button"
                 onClick={() => setType(opt.value)}
-                className={`cursor-pointer transition-all hover:shadow-md ${
-                  selected ? "ring-2 ring-primary border-primary" : ""
+                aria-pressed={selected}
+                className={`relative flex items-start gap-4 rounded-xl border bg-card p-5 text-left transition-all hover:border-primary/50 hover:shadow-sm ${
+                  selected ? "border-primary ring-2 ring-primary/20 shadow-sm" : ""
                 }`}
               >
-                <CardContent className="flex items-center gap-4 py-6">
-                  <div className={`p-3 rounded-xl ${opt.color}`}>
-                    <Icon className="h-6 w-6" />
-                  </div>
-                  <div>
-                    <div className="font-semibold">{t(opt.label)}</div>
-                    <div className="text-xs text-muted-foreground">{opt.value}</div>
-                  </div>
-                </CardContent>
-              </Card>
+                <div className={`rounded-xl p-3 ${opt.color}`}>
+                  <Icon className="h-6 w-6" />
+                </div>
+                <div className="pr-6">
+                  <div className="font-semibold">{t(opt.label)}</div>
+                  <div className="mt-0.5 text-xs text-muted-foreground">{t(opt.description)}</div>
+                </div>
+                {selected && <CheckCircle2 className="absolute right-4 top-4 h-5 w-5 text-primary" />}
+              </button>
             );
           })}
         </div>
 
-        <Card className="max-w-xl">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Award className="h-5 w-5 text-primary" /> {t("Generate Certificate")}
-            </CardTitle>
-            <CardDescription>{t("Select the certificate type above and fill in the details")}</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {type === "BAPTISM" && (
-              <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
-                {(["MEMBER", "GUEST"] as const).map((k) => (
-                  <button
-                    key={k}
-                    type="button"
-                    onClick={() => setSubjectKind(k)}
-                    className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
-                      subjectKind === k ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    {k === "MEMBER" ? t("Member") : t("Guest (not a member)")}
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {isGuest ? (
-              <GuestBaptismForm
-                fathers={fathers}
-                onIssued={(record) => {
-                  setGeneratedCert({ type: "BAPTISM", data: record, photos: {}, childIds: {} });
-                  loadRecords();
-                }}
-              />
-            ) : (
-            <>
-            <div>
-              <Label>{type === "WEDDING" ? t("Groom") : t("Child")} *</Label>
-              <SearchableSelect
-                value={childId}
-                onChange={setChildId}
-                options={children.map((c) => ({ value: c.id, label: c.fullName }))}
-                placeholder={loadingChildren ? t("Loading...") : t("Select a child")}
-                searchPlaceholder={t("Search children...")}
-                disabled={loadingChildren}
-              />
-              {childId && (
-                <div className="flex items-center gap-2 mt-2">
-                  <PhotoAvatar src={photoOf(childId)} alt={nameOf(childId)} size="h-12 w-12" />
-                  <span className="text-xs text-muted-foreground">
-                    {photoOf(childId) ? t("This photo will appear on the certificate") : t("No photo on file")}
-                  </span>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
+          {/* ── Left: the form ── */}
+          <Card className="lg:col-span-3">
+            <CardHeader className="border-b">
+              <CardTitle className="flex items-center gap-2">
+                <Award className="h-5 w-5 text-primary" /> {t("Generate")} {t(selectedOption.label)}
+              </CardTitle>
+              <CardDescription>
+                {isGuest
+                  ? t("For someone who is not registered as a member.")
+                  : t("Pick the member, enter the event details and generate.")}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              {type === "BAPTISM" && (
+                <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
+                  {(["MEMBER", "GUEST"] as const).map((k) => (
+                    <button
+                      key={k}
+                      type="button"
+                      onClick={() => setSubjectKind(k)}
+                      className={`flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                        subjectKind === k ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      {k === "MEMBER" ? <UserCheck className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
+                      {k === "MEMBER" ? t("Member") : t("Guest (not a member)")}
+                    </button>
+                  ))}
                 </div>
               )}
-            </div>
 
-            {type === "WEDDING" && (
-              <div>
-                <Label>{t("Bride")} *</Label>
-                <SearchableSelect
-                  value={brideChildId}
-                  onChange={setBrideChildId}
-                  options={children.map((c) => ({ value: c.id, label: c.fullName }))}
-                  placeholder={t("Select the bride")}
-                  searchPlaceholder={t("Search children...")}
-                  disabled={loadingChildren}
+              {isGuest ? (
+                <GuestBaptismForm
+                  fathers={fathers}
+                  onIssued={(record) => {
+                    setGeneratedCert({ type: "BAPTISM", data: record, photos: {}, childIds: {} });
+                    loadRecords();
+                  }}
                 />
-                {brideChildId && (
-                  <div className="flex items-center gap-2 mt-2">
-                    <PhotoAvatar src={photoOf(brideChildId)} alt={nameOf(brideChildId)} size="h-12 w-12" />
-                    <span className="text-xs text-muted-foreground">
-                      {photoOf(brideChildId) ? t("This photo will appear on the certificate") : t("No photo on file")}
-                    </span>
+              ) : (
+                <>
+                  <FormSection
+                    step={1}
+                    title={type === "WEDDING" ? t("Couple") : t("Person")}
+                    description={
+                      type === "WEDDING"
+                        ? t("Both must be registered members.")
+                        : t("Who the certificate is for.")
+                    }
+                  >
+                    {type === "DEATH" && (
+                      <div className="space-y-1.5">
+                        <Label>{t("Member Type")}</Label>
+                        <Select value={deathMemberType} onValueChange={(v) => setDeathMemberType(v as typeof deathMemberType)}>
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="CHILD">{t("Child")}</SelectItem>
+                            <SelectItem value="FAMILY_HEAD">{t("Family Head")}</SelectItem>
+                            <SelectItem value="CLERGY">{t("Clergy")}</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    )}
+
+                    <div className="space-y-1.5">
+                      <Label>
+                        {type === "WEDDING" ? t("Groom") : t("Member")} <span className="text-destructive">*</span>
+                      </Label>
+                      <SearchableSelect
+                        value={childId}
+                        onChange={setChildId}
+                        options={children.map((c) => ({ value: c.id, label: c.fullName }))}
+                        placeholder={loadingChildren ? t("Loading...") : t("Search by name")}
+                        searchPlaceholder={t("Search children...")}
+                        disabled={loadingChildren}
+                      />
+                      {childId && personCard(childId)}
+                    </div>
+
+                    {type === "WEDDING" && (
+                      <div className="space-y-1.5">
+                        <Label>
+                          {t("Bride")} <span className="text-destructive">*</span>
+                        </Label>
+                        <SearchableSelect
+                          value={brideChildId}
+                          onChange={setBrideChildId}
+                          options={children.map((c) => ({ value: c.id, label: c.fullName }))}
+                          placeholder={t("Select the bride")}
+                          searchPlaceholder={t("Search children...")}
+                          disabled={loadingChildren}
+                        />
+                        {brideChildId && personCard(brideChildId)}
+                      </div>
+                    )}
+                  </FormSection>
+
+                  <FormSection step={2} title={t("Event details")} description={t("As it should appear on the certificate.")}>
+                    <div className="space-y-1.5">
+                      <Label>
+                        {eventLabel} <span className="text-destructive">*</span>
+                        {dateOfEvent && (
+                          <span className="ml-2 font-normal text-muted-foreground">· {formatEthiopian(dateOfEvent)} ዓ.ም.</span>
+                        )}
+                      </Label>
+                      <DualDateInput
+                        value={dateOfEvent}
+                        onChange={setDateOfEvent}
+                        max={type === "DEATH" ? new Date().toISOString().slice(0, 10) : undefined}
+                        invalid={!!baptismDateError}
+                      />
+                      {baptismDateError ? (
+                        <p className="text-xs text-destructive">{baptismDateError}</p>
+                      ) : (
+                        type === "BAPTISM" &&
+                        selectedPerson?.gender && (
+                          <p className="text-xs text-muted-foreground">
+                            {t("At least {{min}} days after birth.", { min: selectedPerson.gender === "FEMALE" ? 80 : 40 })}
+                          </p>
+                        )
+                      )}
+                    </div>
+
+                    {type !== "DEATH" ? (
+                      <div className="space-y-1.5">
+                        <Label>{t("Church")}</Label>
+                        <SearchableSelect
+                          value={church}
+                          onChange={setChurch}
+                          options={churches.map((c) => ({ value: c.name, label: c.name }))}
+                          placeholder={t("Select a church")}
+                          searchPlaceholder={t("Search churches...")}
+                        />
+                      </div>
+                    ) : (
+                      <div className="space-y-1.5">
+                        <Label>{t("Burial Place")}</Label>
+                        <Input value={burialPlace} onChange={(e) => setBurialPlace(e.target.value)} />
+                      </div>
+                    )}
+                  </FormSection>
+
+                  <FormSection step={3} title={officiantLabel} description={t("Optional. Shown on the certificate.")}>
+                    <SearchableSelect
+                      value={officiantId}
+                      onChange={setOfficiantId}
+                      options={fathers.map((f) => ({
+                        value: f.id,
+                        label: f.fullName + (f.churchName ? ` — ${f.churchName}` : ""),
+                      }))}
+                      placeholder={t("Select a priest")}
+                      searchPlaceholder={t("Search priests...")}
+                    />
+                  </FormSection>
+
+                  <div className="flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end">
+                    <Button type="button" variant="outline" onClick={resetForm} disabled={isSubmitting}>
+                      <RotateCcw className="mr-2 h-4 w-4" /> {t("Reset")}
+                    </Button>
+                    <Button onClick={handleGenerate} disabled={isSubmitting || !memberReady} className="sm:min-w-48">
+                      {isSubmitting ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" /> {t("Generating...")}
+                        </>
+                      ) : (
+                        <>
+                          <Award className="mr-2 h-4 w-4" /> {t("Generate Certificate")}
+                        </>
+                      )}
+                    </Button>
                   </div>
-                )}
-              </div>
-            )}
+                </>
+              )}
+            </CardContent>
+          </Card>
 
-            {type === "DEATH" && (
-              <div>
-                <Label>{t("Member Type")}</Label>
-                <Select value={deathMemberType} onValueChange={(v) => setDeathMemberType(v as any)}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="CHILD">{t("Child")}</SelectItem>
-                    <SelectItem value="FAMILY_HEAD">{t("Family Head")}</SelectItem>
-                    <SelectItem value="CLERGY">{t("Clergy")}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
+          {/* ── Right: live summary + verify ── */}
+          <div className="space-y-6 lg:col-span-2">
+            {!isGuest && (
+              <Card className="lg:sticky lg:top-6">
+                <CardHeader className="pb-3">
+                  <CardTitle className="flex items-center gap-2 text-base">
+                    <ClipboardCheck className="h-4 w-4 text-primary" /> {t("Certificate summary")}
+                  </CardTitle>
+                  <CardDescription>{t("Check the details before generating.")}</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+                    <dt className="text-muted-foreground">{t("Type")}</dt>
+                    <dd className="font-medium">{t(selectedOption.label)}</dd>
+                    <dt className="text-muted-foreground">{type === "WEDDING" ? t("Groom") : t("Name")}</dt>
+                    <dd className="font-medium">{childId ? displayName(childId) : "—"}</dd>
+                    {type === "WEDDING" && (
+                      <>
+                        <dt className="text-muted-foreground">{t("Bride")}</dt>
+                        <dd className="font-medium">{brideChildId ? displayName(brideChildId) : "—"}</dd>
+                      </>
+                    )}
+                    {type !== "WEDDING" && (
+                      <>
+                        <dt className="text-muted-foreground">{t("Date of Birth")}</dt>
+                        <dd>{selectedPerson?.dateOfBirth ? bothCalendars(selectedPerson.dateOfBirth) : "—"}</dd>
+                      </>
+                    )}
+                    <dt className="text-muted-foreground">{eventLabel}</dt>
+                    <dd>{dateOfEvent ? bothCalendars(dateOfEvent) : "—"}</dd>
+                    <dt className="text-muted-foreground">{type === "DEATH" ? t("Burial Place") : t("Church")}</dt>
+                    <dd>{(type === "DEATH" ? burialPlace : church) || "—"}</dd>
+                    <dt className="text-muted-foreground">{officiantLabel}</dt>
+                    <dd>{fathers.find((f) => f.id === officiantId)?.fullName || "—"}</dd>
+                  </dl>
 
-            <div>
-              <Label>
-                {type === "BAPTISM" ? t("Date of Baptism") : type === "WEDDING" ? t("Date of Marriage") : t("Date of Death")} *
-              </Label>
-              <DateInput value={dateOfEvent} onChange={(e) => setDateOfEvent(e.target.value)} />
-            </div>
-
-            {type !== "DEATH" && (
-              <div>
-                <Label>{t("Church")}</Label>
-                <SearchableSelect
-                  value={church}
-                  onChange={setChurch}
-                  options={churches.map((c) => ({ value: c.name, label: c.name }))}
-                  placeholder={t("Select a church")}
-                  searchPlaceholder={t("Search churches...")}
-                />
-              </div>
-            )}
-
-            {type === "DEATH" && (
-              <div>
-                <Label>{t("Burial Place")}</Label>
-                <Input value={burialPlace} onChange={(e) => setBurialPlace(e.target.value)} />
-              </div>
-            )}
-
-            <div>
-              <Label>
-                {type === "BAPTISM" ? t("Baptizing Priest") : type === "WEDDING" ? t("Officiating Priest") : t("Officiant")}
-              </Label>
-              <SearchableSelect
-                value={officiantId}
-                onChange={setOfficiantId}
-                options={fathers.map((f) => ({
-                  value: f.id,
-                  label: f.fullName + (f.churchName ? ` — ${f.churchName}` : ""),
-                }))}
-                placeholder={t("Select a priest")}
-                searchPlaceholder={t("Search priests...")}
-              />
-            </div>
-
-            <Button onClick={handleGenerate} disabled={isSubmitting} size="lg" className="w-full">
-              {isSubmitting ? t("Generating...") : t("Generate Certificate")}
-            </Button>
-            </>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card className="max-w-xl">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <ShieldCheck className="h-5 w-5 text-primary" /> {t("Verify a Certificate")}
-            </CardTitle>
-            <CardDescription>{t("Look up a baptism, wedding, or death record by registration number")}</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="sm:col-span-1">
-                <Label>{t("Type")}</Label>
-                <Select value={verifyType} onValueChange={(v) => setVerifyType(v as CertificateType)}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {certificateOptions.map((v) => (
-                      <SelectItem key={v.value} value={v.value}>
-                        {t(v.label)}
-                      </SelectItem>
+                  <ul className="space-y-2 border-t pt-4 text-sm">
+                    {checklist.map((item) => (
+                      <li key={item.label} className="flex items-start gap-2">
+                        {item.ok ? (
+                          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                        ) : (
+                          <Circle className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+                        )}
+                        <span className={item.ok ? "" : "text-muted-foreground"}>{item.label}</span>
+                      </li>
                     ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="sm:col-span-2">
-                <Label>{t("Registration Number")}</Label>
-                <Input value={verifyRegNo} onChange={(e) => setVerifyRegNo(e.target.value)} />
-              </div>
-            </div>
-            <Button onClick={handleVerify} disabled={verifying || !verifyRegNo} variant="outline" className="w-full">
-              {verifying ? t("Verifying...") : t("Verify")}
-            </Button>
-            {verifyResult && (
-              <Alert variant={verifyResult.ok ? "default" : "destructive"}>
-                {verifyResult.ok ? <CheckCircle className="h-4 w-4" /> : <XCircle className="h-4 w-4" />}
-                <AlertDescription>{verifyResult.message}</AlertDescription>
-              </Alert>
+                    <li className="flex items-start gap-2 text-muted-foreground">
+                      <Info className="mt-0.5 h-4 w-4 shrink-0" />
+                      <span>{t("The certificate fee / membership is checked when you generate.")}</span>
+                    </li>
+                  </ul>
+                </CardContent>
+              </Card>
             )}
-          </CardContent>
-        </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <ShieldCheck className="h-5 w-5 text-primary" /> {t("Verify a Certificate")}
+                </CardTitle>
+                <CardDescription>{t("Look up a baptism, wedding, or death record by registration number")}</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 gap-4">
+                  <div className="space-y-1.5">
+                    <Label>{t("Type")}</Label>
+                    <Select value={verifyType} onValueChange={(v) => setVerifyType(v as CertificateType)}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {certificateOptions.map((v) => (
+                          <SelectItem key={v.value} value={v.value}>
+                            {t(v.label)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>{t("Registration Number")}</Label>
+                    <Input value={verifyRegNo} onChange={(e) => setVerifyRegNo(e.target.value)} placeholder="BAP-2026-000001" />
+                  </div>
+                </div>
+                <Button onClick={handleVerify} disabled={verifying || !verifyRegNo} variant="outline" className="w-full">
+                  {verifying ? t("Verifying...") : t("Verify")}
+                </Button>
+                {verifyResult && (
+                  <Alert variant={verifyResult.ok ? "default" : "destructive"}>
+                    {verifyResult.ok ? <CheckCircle className="h-4 w-4" /> : <XCircle className="h-4 w-4" />}
+                    <AlertDescription>{verifyResult.message}</AlertDescription>
+                  </Alert>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        </div>
 
         <Card>
           <CardHeader>

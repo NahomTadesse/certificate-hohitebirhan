@@ -194,6 +194,8 @@ export interface ChildDropdownOption {
   gender?: string;
   profileImageUrl?: string; // relative path from the API - run through resolveImageUrl() to display
   namePrefixLabel?: string;
+  dateOfBirth?: string;
+  sebekaMemberId?: string;
 }
 
 // GET: Fetch children for dropdown (simplified).
@@ -207,6 +209,8 @@ export const fetchChildrenForDropdown = async (): Promise<ChildDropdownOption[]>
     gender: c.gender,
     profileImageUrl: c.profileImageUrl,
     namePrefixLabel: c.namePrefixLabel,
+    dateOfBirth: c.dateOfBirth,
+    sebekaMemberId: c.sebekaMemberId,
   }));
 };
 

@@ -23,6 +23,8 @@ interface DualDateInputProps {
   min?: string;
   className?: string;
   id?: string;
+  /** red border on both calendars */
+  invalid?: boolean;
 }
 
 // Sunday-first, like the Ethiopian week: እሑድ ሰኞ ማክሰኞ ረቡዕ ሐሙስ ዓርብ ቅዳሜ
@@ -39,7 +41,7 @@ export const formatEthiopian = (iso?: string | null): string => {
  * Picking a day in either one fills the other. Value in/out is always Gregorian ISO.
  * The Ethiopian calendar includes Pagume (13th month, 5 or 6 days).
  */
-export default function DualDateInput({ value, onChange, disabled, max, min, className, id }: DualDateInputProps) {
+export default function DualDateInput({ value, onChange, disabled, max, min, className, id, invalid }: DualDateInputProps) {
   const selected = useMemo(() => isoToEthiopian(value), [value]);
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<{ year: number; month: number }>(() => {
@@ -95,10 +97,12 @@ export default function DualDateInput({ value, onChange, disabled, max, min, cla
           min={min}
           value={value ? String(value).slice(0, 10) : ""}
           onChange={(e) => onChange(e.target.value)}
-          className="pr-12"
+          className={cn("pr-16", invalid && "border-destructive focus-visible:ring-destructive/30")}
+          aria-invalid={invalid || undefined}
           aria-label="Date (Gregorian calendar)"
         />
-        <span className="pointer-events-none absolute right-9 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
+        {/* sits left of the browser's own calendar icon */}
+        <span className="pointer-events-none absolute right-10 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
           G.C.
         </span>
       </div>
@@ -109,7 +113,10 @@ export default function DualDateInput({ value, onChange, disabled, max, min, cla
           <button
             type="button"
             disabled={disabled}
-            className="flex h-9 w-full items-center justify-between rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
+            className={cn(
+              "flex h-9 w-full items-center justify-between rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50",
+              invalid && "border-destructive"
+            )}
             aria-label="Date (Ethiopian calendar)"
           >
             <span className={cn(!selected && "text-muted-foreground")}>
