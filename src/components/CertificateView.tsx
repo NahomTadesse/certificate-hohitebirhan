@@ -444,7 +444,6 @@ const fmtDateAm = (d?: string) => {
   }
 };
 
-const hasEthiopic = (s?: string) => !!s && /[\u1200-\u137F]/.test(s);
 
 // ---------------------------------------------------------------------------
 // Decorative frame (SVG) - blue band of alternating rosette / cross tiles on
@@ -725,14 +724,9 @@ function FieldRow({ f }: { f: CertField }) {
     left = fmtDateAm(f.date);
     right = fmtDateEn(f.date);
   } else {
-    const v = f.value || "";
-    if (hasEthiopic(v)) {
-      left = v;
-      right = f.valueEn || "";
-    } else {
-      left = "";
-      right = v || f.valueEn || "";
-    }
+    // Amharic side = the plain field, English side = its ...En field. Never mixed.
+    left = f.value || "";
+    right = f.valueEn || "";
   }
   return (
     <div className="grid grid-cols-2" style={{ columnGap: 46 }}>
@@ -791,7 +785,15 @@ export const CertificatePaper = forwardRef<HTMLDivElement, CertificatePaperProps
   ({ type, data, photos, childIds }, ref) => {
     const d = data || {};
     const [enFetched, setEn] = useState<Record<string, string>>({});
-    const en: Record<string, string> = { ...enFetched, ...(d.__en || {}) };
+    // English values: the record's own ...En fields (e.g. christianNameEn, churchEn) win over
+    // names looked up from the child record; __en (manual certificates) wins over both.
+    const enFromRecord: Record<string, string> = {};
+    Object.keys(d).forEach((k) => {
+      if (k.endsWith("En") && typeof d[k] === "string" && d[k].trim()) {
+        enFromRecord[k.slice(0, -2)] = d[k].trim();
+      }
+    });
+    const en: Record<string, string> = { ...enFetched, ...enFromRecord, ...(d.__en || {}) };
     const { holder, scale } = useFitScale();
 
     const mainId = childIds?.main || d.childId || (type === "DEATH" && (!d.memberType || d.memberType === "CHILD") ? d.memberId : undefined);
@@ -937,7 +939,7 @@ export const CertificatePaper = forwardRef<HTMLDivElement, CertificatePaperProps
                 <p className="mt-1">
                   This is to certify that{" "}
                   <span style={{ color: INK, borderBottom: `1.5px dotted ${CERT_COLOR}`, padding: "0 6px", fontWeight: 600 }}>
-                    {subject.en || subject.am}
+                    {subject.en}
                   </span>{" "}
                   {SENTENCE[type].en}
                 </p>

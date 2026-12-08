@@ -194,6 +194,8 @@ export interface ChildDropdownOption {
   gender?: string;
   profileImageUrl?: string; // relative path from the API - run through resolveImageUrl() to display
   namePrefixLabel?: string;
+  dateOfBirth?: string;
+  sebekaMemberId?: string;
 }
 
 // GET: Fetch children for dropdown (simplified).
@@ -207,6 +209,8 @@ export const fetchChildrenForDropdown = async (): Promise<ChildDropdownOption[]>
     gender: c.gender,
     profileImageUrl: c.profileImageUrl,
     namePrefixLabel: c.namePrefixLabel,
+    dateOfBirth: c.dateOfBirth,
+    sebekaMemberId: c.sebekaMemberId,
   }));
 };
 
@@ -268,6 +272,18 @@ export const fetchChildrenByFather = async (
     `/api/children/father/${fatherId}?page=${page}&size=${size}`
   );
   return extractChildList(response);
+};
+
+// GET: Children by father with the total count (newest first) - for the Father Details "Show children" panel
+export const fetchChildrenByFatherPage = async (
+  fatherId: string,
+  page = 0,
+  size = 10
+): Promise<ApiPage<Child>> => {
+  const response = await authenticatedFetch<any>(
+    `/api/children/father/${fatherId}?page=${page}&size=${size}`
+  );
+  return unwrapPage<Child>(response);
 };
 
 // GET: Look up a child by identifier (Sebeka member id / phone / QR id) - /api/children/lookup

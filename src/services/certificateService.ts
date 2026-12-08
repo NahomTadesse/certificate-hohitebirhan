@@ -84,11 +84,14 @@ export interface ManualCertificatePayload {
   motherName?: string;
   placeOfBirth?: string;
   nationality?: string;
-  fatherFullName: string; // required
+  fatherFullName?: string; // optional: backend uses middle + last name when empty
   godParentName?: string;
   country?: string;
   citizenship?: string;
-  originChurchName: string; // required
+  /** church chosen from the dropdown - backend fills its name + address */
+  originChurchId?: string;
+  /** only for a church that is not in the system */
+  originChurchName?: string;
   originChurchAddress?: string;
   officiatingPriestName?: string;
   officiatingPriestRank?: string;
@@ -97,7 +100,47 @@ export interface ManualCertificatePayload {
   feeNote?: string;
   notes?: string;
   confirmDuplicate?: boolean;
+  // English side of the certificate
+  christianNameEn?: string;
+  motherNameEn?: string;
+  placeOfBirthEn?: string;
+  nationalityEn?: string;
+  godParentNameEn?: string;
+  countryEn?: string;
+  citizenshipEn?: string;
+  churchNameEn?: string;
+  officiatingPriestNameEn?: string;
+  // WEDDING: the other spouse (the holder is the groom or bride by gender) + witnesses
+  spouseFullName?: string;
+  spouseFullNameEn?: string;
+  spouseNationality?: string;
+  spouseNationalityEn?: string;
+  witness1Name?: string;
+  witness1NameEn?: string;
+  witness2Name?: string;
+  witness2NameEn?: string;
+  witness3Name?: string;
+  witness3NameEn?: string;
+  // DEATH
+  burialPlace?: string;
+  burialPlaceEn?: string;
 }
+
+export interface OriginChurchOption {
+  id: string;
+  name: string;
+  diocese?: string;
+  address?: string | null;
+  country?: string | null;
+}
+
+// GET: churches for the "origin church" dropdown, with the address to auto-fill
+export const fetchOriginChurches = async (keyword?: string): Promise<OriginChurchOption[]> => {
+  const q = keyword ? `?keyword=${encodeURIComponent(keyword)}` : "";
+  const response = await authenticatedFetch<any>(`/api/certificates/origin-churches${q}`);
+  const data = response?.data ?? response;
+  return Array.isArray(data) ? data : [];
+};
 
 // POST: Manually generate a certificate (for records not stored as a child in the system)
 export const generateManualCertificate = async (

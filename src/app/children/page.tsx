@@ -56,7 +56,8 @@ import { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "@/components/ui/DataTable";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import DateInput from "@/components/DateInput";
+import DualDateInput from "@/components/DualDateInput";
+
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -115,6 +116,9 @@ import ChildTimelineDialog from "@/components/ChildTimelineDialog";
 import { resolveImageUrl } from "@/utils/imageUrl";
 import { useRouter } from "next/navigation";
 import { useTranslation } from "react-i18next";
+
+/** Members this age or older must have a phone number (same rule as the backend). */
+const ADULT_AGE = 18;
 
 export default function ChildrenManagement() {
   const [children, setChildren] = useState<Child[]>([]);
@@ -240,6 +244,17 @@ export default function ChildrenManagement() {
   const [profileImageFile, setProfileImageFile] = useState<File | null>(null);
   const [profileImagePreview, setProfileImagePreview] = useState<string | null>(null);
   const [activeChildTab, setActiveChildTab] = useState("personal");
+  // Age group: worked out from the date of birth only.
+  const ageYears = useMemo(() => {
+    if (!formState.dateOfBirth) return null;
+    const dob = new Date(`${String(formState.dateOfBirth).slice(0, 10)}T00:00:00`);
+    if (isNaN(dob.getTime())) return null;
+    const now = new Date();
+    let age = now.getFullYear() - dob.getFullYear();
+    if (now.getMonth() < dob.getMonth() || (now.getMonth() === dob.getMonth() && now.getDate() < dob.getDate())) age--;
+    return age;
+  }, [formState.dateOfBirth]);
+  const isAdult = ageYears !== null && ageYears >= ADULT_AGE;
 
   const [changeFatherState, setChangeFatherState] = useState({
     newFatherId: "",
@@ -607,6 +622,9 @@ export default function ChildrenManagement() {
     }
     const phoneError = getPhoneValidationError(formState.phoneNumber);
     if (phoneError) errors.phoneNumber = phoneError;
+    else if (isAdult && !formState.phoneNumber?.replace(/^\+\d{1,4}$/, "").trim()) {
+      errors.phoneNumber = t("Phone number is required for members 18 and over.");
+    }
     return errors;
   };
 
@@ -1037,22 +1055,6 @@ export default function ChildrenManagement() {
                     {formErrors.gender && <p className="text-xs text-destructive">{formErrors.gender}</p>}
                   </div>
                   <div className="space-y-1.5">
-                    <Label>{t("Date of Birth")} *</Label>
-                    <DateInput
-                      value={formState.dateOfBirth}
-                      onChange={(e) => {
-                        setFormState({ ...formState, dateOfBirth: e.target.value });
-                        if (formErrors.dateOfBirth) setFormErrors({ ...formErrors, dateOfBirth: "" });
-                      }}
-                      aria-invalid={!!formErrors.dateOfBirth}
-                      className={`w-full ${formErrors.dateOfBirth ? "border-destructive focus-visible:ring-destructive" : ""}`}
-                    />
-                    {formErrors.dateOfBirth && <p className="text-xs text-destructive">{formErrors.dateOfBirth}</p>}
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div className="space-y-1.5">
                     <Label>{t("Prefix")}</Label>
                     <Select
                       value={formState.namePrefixId || "none"}
@@ -1080,6 +1082,27 @@ export default function ChildrenManagement() {
                       </SelectContent>
                     </Select>
                   </div>
+                </div>
+
+                  <div className="space-y-1.5">
+                    <Label>{t("Date of Birth")} *</Label>
+                    <DualDateInput
+                      value={formState.dateOfBirth}
+                      max={new Date().toISOString().slice(0, 10)}
+                      onChange={(iso) => {
+                        setFormState({ ...formState, dateOfBirth: iso });
+                        if (formErrors.dateOfBirth) setFormErrors({ ...formErrors, dateOfBirth: "" });
+                      }}
+                      invalid={!!formErrors.dateOfBirth}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      {t("Type or pick the date in either calendar - the other fills in. Ethiopian dates: day/month/year, month 1-13 (13 = Pagume).")}
+                    </p>
+                    {formErrors.dateOfBirth && <p className="text-xs text-destructive">{formErrors.dateOfBirth}</p>}
+                  </div>
+
+                <p className="pt-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("Name (Amharic)")}</p>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div className="space-y-1.5">
                     <Label>{t("First Name")} *</Label>
                     <Input
@@ -1102,9 +1125,6 @@ export default function ChildrenManagement() {
                       placeholder="Middle name"
                     />
                   </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div className="space-y-1.5">
                     <Label>{t("Last Name")} *</Label>
                     <Input
@@ -1119,24 +1139,9 @@ export default function ChildrenManagement() {
                     />
                     {formErrors.lastName && <p className="text-xs text-destructive">{formErrors.lastName}</p>}
                   </div>
-                  <div className="space-y-1.5">
-                    <Label>{t("Christian Name")}</Label>
-                    <Input
-                      value={formState.christianName}
-                      onChange={(e) => setFormState({ ...formState, christianName: e.target.value })}
-                      placeholder={t("Christian name")}
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label>{t("Mother's Name")}</Label>
-                    <Input
-                      value={formState.motherName}
-                      onChange={(e) => setFormState({ ...formState, motherName: e.target.value })}
-                      placeholder={t("Mother's name")}
-                    />
-                  </div>
                 </div>
 
+                <p className="pt-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("Name (English)")}</p>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div className="space-y-1.5">
                     <Label>{t("First Name (English)")} *</Label>
@@ -1176,6 +1181,25 @@ export default function ChildrenManagement() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
+                    <Label>{t("Christian Name")}</Label>
+                    <Input
+                      value={formState.christianName}
+                      onChange={(e) => setFormState({ ...formState, christianName: e.target.value })}
+                      placeholder={t("Christian name")}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>{t("Mother's Name")}</Label>
+                    <Input
+                      value={formState.motherName}
+                      onChange={(e) => setFormState({ ...formState, motherName: e.target.value })}
+                      placeholder={t("Mother's name")}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
                     <Label>{t("Place of Birth")}</Label>
                     <Input value={formState.placeOfBirth} onChange={(e) => setFormState({ ...formState, placeOfBirth: e.target.value })} />
                   </div>
@@ -1187,6 +1211,25 @@ export default function ChildrenManagement() {
               </TabsContent>
 
               <TabsContent value="family" className="space-y-4 py-4">
+                {ageYears !== null ? (
+                  <div
+                    className={`flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-sm ${
+                      isAdult ? "border-amber-200 bg-amber-50 text-amber-900" : "border-emerald-200 bg-emerald-50 text-emerald-900"
+                    }`}
+                  >
+                    <span>
+                      <span className="font-semibold">
+                        {t("age")} {ageYears} · {isAdult ? t("18 and over") : t("Under 18")}
+                      </span>{" "}
+                      <span className="opacity-80">({t("from the date of birth")})</span>
+                    </span>
+                    {isAdult && <span className="text-xs font-medium">{t("Phone number required")}</span>}
+                  </div>
+                ) : (
+                  <p className="rounded-lg border border-dashed px-3 py-2 text-xs text-muted-foreground">
+                    {t("Enter the date of birth on Personal Info - the age group is worked out from it. A phone number is required for 18 and over.")}
+                  </p>
+                )}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
                     <Label>{t("Email")}</Label>
@@ -1203,12 +1246,23 @@ export default function ChildrenManagement() {
                     />
                     {formErrors.email && <p className="text-xs text-destructive">{formErrors.email}</p>}
                   </div>
-                  <PhoneInput
-                    className="space-y-1.5 [&>label]:mb-0"
-                    label={t("Phone Number")}
-                    value={formState.phoneNumber}
-                    onChange={(v) => setFormState({ ...formState, phoneNumber: v })}
-                  />
+                  <div
+                    className={`space-y-1.5 ${
+                      formErrors.phoneNumber && isAdult ? "rounded-lg border border-amber-300 bg-amber-50 p-2" : ""
+                    }`}
+                  >
+                    <PhoneInput
+                      className="space-y-1.5 [&>label]:mb-0"
+                      label={t("Phone Number")}
+                      required={isAdult}
+                      value={formState.phoneNumber}
+                      onChange={(v) => {
+                        setFormState({ ...formState, phoneNumber: v });
+                        if (formErrors.phoneNumber) setFormErrors({ ...formErrors, phoneNumber: "" });
+                      }}
+                    />
+                    {formErrors.phoneNumber && <p className="text-xs text-destructive">{formErrors.phoneNumber}</p>}
+                  </div>
                 </div>
                 <div>
                   <Label>{t("Father")} *</Label>

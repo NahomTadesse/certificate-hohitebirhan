@@ -46,6 +46,15 @@ export const manualToCertificateRecord = (c: any, type: CertKind): any => {
         properName: c.firstNameEn,
         familyName: join(c.middleNameEn, c.lastNameEn),
         fatherName: c.fatherNameEn,
+        christianName: c.christianNameEn,
+        motherName: c.motherNameEn,
+        godParentName: type === "BAPTISM" ? c.godParentNameEn : undefined,
+        country: c.countryEn,
+        placeOfBirth: c.placeOfBirthEn,
+        nationality: c.nationalityEn,
+        citizenship: c.citizenshipEn,
+        church: c.churchNameEn,
+        baptizingPriestName: c.officiatingPriestNameEn,
       }),
     });
   }
@@ -54,17 +63,29 @@ export const manualToCertificateRecord = (c: any, type: CertKind): any => {
     const isMale = c.gender === "MALE";
     return clean({
       ...base,
-      groomFullName: isMale ? nameAm : undefined,
-      brideFullName: !isMale ? nameAm : undefined,
-      groomNationality: isMale ? c.nationality : undefined,
-      brideNationality: !isMale ? c.nationality : undefined,
+      // the holder is the groom or the bride (by gender); the other one is stored as "spouse"
+      groomFullName: isMale ? nameAm : c.spouseFullName,
+      brideFullName: !isMale ? nameAm : c.spouseFullName,
+      groomNationality: isMale ? c.nationality : c.spouseNationality,
+      brideNationality: !isMale ? c.nationality : c.spouseNationality,
+      witness1Name: c.witness1Name,
+      witness2Name: c.witness2Name,
+      witness3Name: c.witness3Name,
       officiatingPriestName: c.officiatingPriestName,
       church: c.originChurchName || c.churchName,
       country: c.country,
       dateOfMarriage: c.eventDate,
       __en: clean({
-        groomFullName: isMale ? nameEn : undefined,
-        brideFullName: !isMale ? nameEn : undefined,
+        groomFullName: isMale ? nameEn : c.spouseFullNameEn,
+        brideFullName: !isMale ? nameEn : c.spouseFullNameEn,
+        groomNationality: isMale ? c.nationalityEn : c.spouseNationalityEn,
+        brideNationality: !isMale ? c.nationalityEn : c.spouseNationalityEn,
+        witness1Name: c.witness1NameEn,
+        witness2Name: c.witness2NameEn,
+        witness3Name: c.witness3NameEn,
+        officiatingPriestName: c.officiatingPriestNameEn,
+        church: c.churchNameEn,
+        country: c.countryEn,
       }),
     });
   }
@@ -75,8 +96,15 @@ export const manualToCertificateRecord = (c: any, type: CertKind): any => {
     fullName: nameAm,
     sebekaMemberId: c.sebekaMemberId,
     dateOfDeath: c.eventDate,
+    burialPlace: c.burialPlace,
     officiant: c.officiatingPriestName,
     remarks: c.notes,
-    __en: clean({ fullName: nameEn }),
+    country: c.country,
+    __en: clean({
+      fullName: nameEn,
+      burialPlace: c.burialPlaceEn,
+      officiant: c.officiatingPriestNameEn,
+      country: c.countryEn,
+    }),
   });
 };

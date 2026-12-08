@@ -91,13 +91,16 @@ function PaymentsPageWra() {
     loadChildren();
   }, [loadChildren]);
 
+  const isYearly = formState.type === "YEARLY";
   const rateNum = parseFloat(formState.rate) || 0;
+  // the number field holds months, or years for a yearly payment
   const monthsNum = parseInt(formState.months) || 0;
   const total = rateNum * monthsNum;
+  const quoteTotal = quote && typeof quote === "object" && quote.totalToPay != null ? Number(quote.totalToPay) : null;
 
   const handleSubmit = async () => {
     if (!formState.childId || !formState.months) {
-      toast.error("Please fill in child and months.");
+      toast.error(isYearly ? t("Please fill in child and years.") : t("Please fill in child and months."));
       return;
     }
 
@@ -107,7 +110,8 @@ function PaymentsPageWra() {
         childId: formState.childId,
         rate: formState.rate ? rateNum : undefined, // blank = standard fee
         type: formState.type,
-        months: monthsNum,
+        months: isYearly ? 12 * monthsNum : monthsNum,
+        years: isYearly ? monthsNum : undefined,
         promoCode: formState.promoCode.trim() || undefined,
       });
 
@@ -141,11 +145,12 @@ function PaymentsPageWra() {
     try {
       const res = await quotePayment({
         childId: formState.childId,
-        type: "MEMBERSHIP",
-        months: monthsNum || 1,
+        type: isYearly ? "MEMBERSHIP_YEARLY" : "MEMBERSHIP",
+        months: isYearly ? undefined : monthsNum || 1,
+        years: isYearly ? monthsNum || 1 : undefined,
         promoCode: formState.promoCode.trim() || undefined,
         customAmount: formState.rate ? rateNum * (monthsNum || 1) : undefined,
-        customReason: formState.rate ? "Custom membership rate" : undefined,
+        customReason: formState.rate ? (isYearly ? "Custom yearly membership rate" : "Custom membership rate") : undefined,
       });
       setQuote(res?.data ?? res);
     } catch (err: any) {
@@ -331,7 +336,10 @@ function PaymentsPageWra() {
                   <Label>{t("Payment Type")} *</Label>
                   <Select
                     value={formState.type}
-                    onValueChange={(v) => setFormState({ ...formState, type: v as PaymentType })}
+                    onValueChange={(v) => {
+                      setFormState({ ...formState, type: v as PaymentType });
+                      setQuote(null);
+                    }}
                   >
                     <SelectTrigger>
                       <SelectValue />
@@ -339,11 +347,12 @@ function PaymentsPageWra() {
                     <SelectContent>
                       <SelectItem value="MONTHLY">{t("Monthly")}</SelectItem>
                       <SelectItem value="PREPAID">{t("Prepaid")}</SelectItem>
+                      <SelectItem value="YEARLY">{t("Yearly")}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
                 <div>
-                  <Label>{t("Months")} *</Label>
+                  <Label>{isYearly ? t("Years") : t("Months")} *</Label>
                   <Input
                     type="number"
                     min={1}
@@ -354,14 +363,14 @@ function PaymentsPageWra() {
               </div>
 
               <div>
-                <Label>{t("Rate (per month)")}</Label>
+                <Label>{isYearly ? t("Rate (per year)") : t("Rate (per month)")}</Label>
                 <Input
                   type="number"
                   min={0}
                   step="0.01"
                   value={formState.rate}
                   onChange={(e) => setFormState({ ...formState, rate: e.target.value })}
-                  placeholder={t("Leave empty to use the standard fee")}
+                  placeholder={isYearly ? t("Leave empty to use the standard yearly fee") : t("Leave empty to use the standard fee")}
                 />
               </div>
 
@@ -376,7 +385,15 @@ function PaymentsPageWra() {
 
               <div className="flex items-center justify-between p-4 rounded-lg bg-primary/5 border border-primary/10">
                 <span className="text-sm text-muted-foreground">{t("Total to pay")}</span>
-                <span className="text-2xl font-bold text-primary">{total.toFixed(2)}</span>
+                {formState.rate ? (
+                  <span className="text-2xl font-bold text-primary">{total.toFixed(2)}</span>
+                ) : quoteTotal !== null ? (
+                  <span className="text-2xl font-bold text-primary">{quoteTotal.toFixed(2)}</span>
+                ) : (
+                  <span className="text-base font-semibold text-primary">
+                    — {isYearly ? t("calculated from yearly rate") : t("calculated from the standard fee")}
+                  </span>
+                )}
               </div>
 
               {quote && (
@@ -430,7 +447,7 @@ function PaymentsPageWra() {
                     <span>{lastReceipt.type}</span>
                   </div>
                   <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">{t("Months")}</span>
+                    <span className="text-muted-foreground">{lastReceipt.type === "YEARLY" ? t("Years") : t("Months")}</span>
                     <span>{lastReceipt.months}</span>
                   </div>
                   <div className="flex justify-between text-sm">
