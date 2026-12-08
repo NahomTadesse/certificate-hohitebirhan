@@ -1320,5 +1320,13 @@
   "vehicles": "vehicles",
   "with live tracking": "with live tracking",
   "⚠️ No Vehicles Found": "⚠️ No Vehicles Found",
-  "✓ Vehicles Available": "✓ Vehicles Available"
+  "✓ Vehicles Available": "✓ Vehicles Available",
+  "Yearly": "Yearly",
+  "Years": "Years",
+  "Rate (per year)": "Rate (per year)",
+  "Leave empty to use the standard yearly fee": "Leave empty to use the standard yearly fee",
+  "calculated from yearly rate": "calculated from yearly rate",
+  "calculated from the standard fee": "calculated from the standard fee",
+  "Please fill in child and years.": "Please fill in child and years.",
+  "Please fill in child and months.": "Please fill in child and months."
 }

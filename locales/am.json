@@ -1345,5 +1345,13 @@
   "Edit Child": "ልጅን አርም",
   "Save Changes": "ለውጦችን አስቀምጥ",
   "Father updated successfully!": "አባት በተሳካ ሁኔታ ተሻሽሏል!",
-  "Child updated successfully!": "ልጅ በተሳካ ሁኔታ ተሻሽሏል!"
+  "Child updated successfully!": "ልጅ በተሳካ ሁኔታ ተሻሽሏል!",
+  "Yearly": "ዓመታዊ",
+  "Years": "ዓመታት",
+  "Rate (per year)": "ክፍያ (በዓመት)",
+  "Leave empty to use the standard yearly fee": "መደበኛውን ዓመታዊ ክፍያ ለመጠቀም ባዶ ይተዉት",
+  "calculated from yearly rate": "ከዓመታዊ ክፍያ ይሰላል",
+  "calculated from the standard fee": "ከመደበኛው ክፍያ ይሰላል",
+  "Please fill in child and years.": "እባክዎ ልጁን እና ዓመታትን ይሙሉ።",
+  "Please fill in child and months.": "እባክዎ ልጁን እና ወራትን ይሙሉ።"
 }

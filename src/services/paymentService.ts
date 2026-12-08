@@ -3,6 +3,7 @@ import { authenticatedFetch } from "./api";
 // Swagger: PaymentResponseDTO.type / CreatePaymentRequest.type / fee-controller type
 export type PaymentFeeType =
   | "MEMBERSHIP"
+  | "MEMBERSHIP_YEARLY"
   | "CERTIFICATE_BAPTISM"
   | "CERTIFICATE_BIRTH"
   | "CERTIFICATE_DEATH"
@@ -13,6 +14,7 @@ export type PaymentFeeType =
 
 export const PAYMENT_FEE_TYPES: PaymentFeeType[] = [
   "MEMBERSHIP",
+  "MEMBERSHIP_YEARLY",
   "CERTIFICATE_BAPTISM",
   "CERTIFICATE_BIRTH",
   "CERTIFICATE_DEATH",
@@ -25,7 +27,7 @@ export const PAYMENT_FEE_TYPES: PaymentFeeType[] = [
 export type CertificateFeeKind = "BAPTISM" | "BIRTH" | "DEATH" | "WEDDING";
 export const CERTIFICATE_FEE_KINDS: CertificateFeeKind[] = ["BAPTISM", "BIRTH", "DEATH", "WEDDING"];
 
-export type PaymentType = "MONTHLY" | "PREPAID"; // UI-only (legacy form)
+export type PaymentType = "MONTHLY" | "PREPAID" | "YEARLY"; // UI-only; YEARLY = MEMBERSHIP_YEARLY
 // Report types now follow the full fee-type list from the Swagger.
 export type PaymentReportType = PaymentFeeType;
 export type PaymentStatus = "PAID" | "PARTIAL" | "WAIVED" | "OVERDUE" | "PENDING";
@@ -35,6 +37,8 @@ export interface MakePaymentPayload {
   rate?: number;
   type: PaymentType;
   months: number;
+  /** YEARLY only */
+  years?: number;
   promoCode?: string;
 }
 
@@ -65,6 +69,8 @@ export interface CreatePaymentRequest {
   churchId?: string;
   type: PaymentFeeType;
   months?: number;
+  /** MEMBERSHIP_YEARLY only */
+  years?: number;
   customAmount?: number;
   customReason?: string;
   promoCode?: string;
@@ -92,9 +98,11 @@ export const payMembership = async (
   months = 1,
   customRate?: number,
   customReason?: string,
-  promoCode?: string
+  promoCode?: string,
+  years?: number // set -> yearly membership (MEMBERSHIP_YEARLY)
 ): Promise<BaseResponse> => {
   const params = new URLSearchParams({ childId, months: String(months) });
+  if (years !== undefined) params.set("years", String(years));
   if (promoCode) params.set("promoCode", promoCode);
   if (customRate !== undefined && !Number.isNaN(customRate)) params.set("customRate", String(customRate));
   if (customReason) params.set("customReason", customReason);
@@ -164,14 +172,28 @@ export const canIssueCertificate = async (childId: string, certificateType: Cert
 };
 
 // Backward-compatible wrapper used by the Payments page (membership payment).
-export const makePayment = async (payload: MakePaymentPayload): Promise<BaseResponse> =>
-  payMembership(
+// `rate` is per month (MONTHLY/PREPAID) or per year (YEARLY); the API takes the custom TOTAL.
+export const makePayment = async (payload: MakePaymentPayload): Promise<BaseResponse> => {
+  const yearly = payload.type === "YEARLY";
+  const units = yearly ? payload.years || 1 : payload.months || 1;
+  const customTotal = payload.rate !== undefined ? payload.rate * units : undefined;
+  const reason =
+    payload.rate === undefined
+      ? undefined
+      : payload.type === "PREPAID"
+      ? "Prepaid membership payment"
+      : yearly
+      ? "Custom yearly membership rate"
+      : "Custom membership rate";
+  return payMembership(
     payload.childId,
-    payload.months,
-    payload.rate,
-    payload.rate !== undefined ? (payload.type === "PREPAID" ? "Prepaid membership payment" : "Custom membership rate") : undefined,
-    payload.promoCode
+    yearly ? 1 : payload.months,
+    customTotal,
+    reason,
+    payload.promoCode,
+    yearly ? units : undefined
   );
+};
 
 // Map a certificate kind used across the app to its fee type
 export const certificateFeeType = (kind: CertificateFeeKind): PaymentFeeType =>
