@@ -1354,5 +1354,12 @@
   "calculated from the standard fee": "ከመደበኛው ክፍያ ይሰላል",
   "Please fill in child and years.": "እባክዎ ልጁን እና ዓመታትን ይሙሉ።",
   "Please fill in child and months.": "እባክዎ ልጁን እና ወራትን ይሙሉ።",
-  "Picking a day in either calendar fills the other. Pagume (the 13th month, 5 or 6 days) is included.": "በአንዱ የቀን መቁጠሪያ ቀን ሲመርጡ ሌላው በራሱ ይሞላል። ጳጉሜን (13ኛው ወር፣ 5 ወይም 6 ቀናት) ተካቷል።"
+  "Picking a day in either calendar fills the other. Pagume (the 13th month, 5 or 6 days) is included.": "በአንዱ የቀን መቁጠሪያ ቀን ሲመርጡ ሌላው በራሱ ይሞላል። ጳጉሜን (13ኛው ወር፣ 5 ወይም 6 ቀናት) ተካቷል።",
+  "Under 18": "ከ18 በታች",
+  "18 and over": "18 እና ከዚያ በላይ",
+  "age": "ዕድሜ",
+  "Age group was set from the date of birth.": "የዕድሜ ምድቡ ከትውልድ ቀን ተወስኗል።",
+  "No date of birth yet - choose the age group.": "የትውልድ ቀን ገና አልገባም - የዕድሜ ምድቡን ይምረጡ።",
+  "A phone number is required for 18+.": "ለ18 እና ከዚያ በላይ ስልክ ቁጥር ያስፈልጋል።",
+  "Phone number is required for members 18 and over.": "ዕድሜያቸው 18 እና ከዚያ በላይ ለሆኑ አባላት ስልክ ቁጥር ያስፈልጋል።"
 }

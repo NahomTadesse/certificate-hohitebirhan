@@ -57,6 +57,7 @@ import { DataTable } from "@/components/ui/DataTable";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import DualDateInput from "@/components/DualDateInput";
+
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -115,6 +116,9 @@ import ChildTimelineDialog from "@/components/ChildTimelineDialog";
 import { resolveImageUrl } from "@/utils/imageUrl";
 import { useRouter } from "next/navigation";
 import { useTranslation } from "react-i18next";
+
+/** Members this age or older must have a phone number (same rule as the backend). */
+const ADULT_AGE = 18;
 
 export default function ChildrenManagement() {
   const [children, setChildren] = useState<Child[]>([]);
@@ -240,6 +244,18 @@ export default function ChildrenManagement() {
   const [profileImageFile, setProfileImageFile] = useState<File | null>(null);
   const [profileImagePreview, setProfileImagePreview] = useState<string | null>(null);
   const [activeChildTab, setActiveChildTab] = useState("personal");
+  // Age group: set from the date of birth; chosen by hand only while no date of birth is entered.
+  const [ageGroupManual, setAgeGroupManual] = useState<"MINOR" | "ADULT">("MINOR");
+  const ageYears = useMemo(() => {
+    if (!formState.dateOfBirth) return null;
+    const dob = new Date(`${String(formState.dateOfBirth).slice(0, 10)}T00:00:00`);
+    if (isNaN(dob.getTime())) return null;
+    const now = new Date();
+    let age = now.getFullYear() - dob.getFullYear();
+    if (now.getMonth() < dob.getMonth() || (now.getMonth() === dob.getMonth() && now.getDate() < dob.getDate())) age--;
+    return age;
+  }, [formState.dateOfBirth]);
+  const isAdult = ageYears !== null ? ageYears >= ADULT_AGE : ageGroupManual === "ADULT";
 
   const [changeFatherState, setChangeFatherState] = useState({
     newFatherId: "",
@@ -607,6 +623,9 @@ export default function ChildrenManagement() {
     }
     const phoneError = getPhoneValidationError(formState.phoneNumber);
     if (phoneError) errors.phoneNumber = phoneError;
+    else if (isAdult && !formState.phoneNumber?.replace(/^\+\d{1,4}$/, "").trim()) {
+      errors.phoneNumber = t("Phone number is required for members 18 and over.");
+    }
     return errors;
   };
 
@@ -1190,6 +1209,37 @@ export default function ChildrenManagement() {
               </TabsContent>
 
               <TabsContent value="family" className="space-y-4 py-4">
+                <div className="space-y-2">
+                  <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
+                    {(["MINOR", "ADULT"] as const).map((g) => {
+                      const active = (g === "ADULT") === isAdult;
+                      return (
+                        <button
+                          key={g}
+                          type="button"
+                          disabled={ageYears !== null}
+                          onClick={() => setAgeGroupManual(g)}
+                          className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                            active ? "bg-background shadow-sm text-foreground" : "text-muted-foreground"
+                          } ${ageYears !== null ? "cursor-default" : "hover:text-foreground"}`}
+                        >
+                          {g === "MINOR" ? t("Under 18") : t("18 and over")}
+                          {active && ageYears !== null && ` · ${t("age")} ${ageYears}`}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p
+                    className={`rounded-md px-3 py-2 text-xs ${
+                      isAdult ? "bg-emerald-50 text-emerald-800" : "text-muted-foreground"
+                    }`}
+                  >
+                    {ageYears !== null
+                      ? t("Age group was set from the date of birth.")
+                      : t("No date of birth yet - choose the age group.")}{" "}
+                    {isAdult && t("A phone number is required for 18+.")}
+                  </p>
+                </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
                     <Label>{t("Email")}</Label>
@@ -1206,12 +1256,23 @@ export default function ChildrenManagement() {
                     />
                     {formErrors.email && <p className="text-xs text-destructive">{formErrors.email}</p>}
                   </div>
-                  <PhoneInput
-                    className="space-y-1.5 [&>label]:mb-0"
-                    label={t("Phone Number")}
-                    value={formState.phoneNumber}
-                    onChange={(v) => setFormState({ ...formState, phoneNumber: v })}
-                  />
+                  <div
+                    className={`space-y-1.5 ${
+                      formErrors.phoneNumber && isAdult ? "rounded-lg border border-amber-300 bg-amber-50 p-2" : ""
+                    }`}
+                  >
+                    <PhoneInput
+                      className="space-y-1.5 [&>label]:mb-0"
+                      label={t("Phone Number")}
+                      required={isAdult}
+                      value={formState.phoneNumber}
+                      onChange={(v) => {
+                        setFormState({ ...formState, phoneNumber: v });
+                        if (formErrors.phoneNumber) setFormErrors({ ...formErrors, phoneNumber: "" });
+                      }}
+                    />
+                    {formErrors.phoneNumber && <p className="text-xs text-destructive">{formErrors.phoneNumber}</p>}
+                  </div>
                 </div>
                 <div>
                   <Label>{t("Father")} *</Label>
